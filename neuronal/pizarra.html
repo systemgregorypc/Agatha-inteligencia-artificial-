@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pizarra Web · Paleta, Lápiz y Guardado</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #fdf2f8;
+      color: #2e243a;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .board-card {
+      width: 100%;
+      max-width: 780px;
+      background: #ffffff;
+      border: 2px solid #f5d0fe;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 10px 25px rgba(139, 92, 246, 0.12);
+    }
+
+    .board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .board-header h2 {
+      font-size: 18px;
+      color: #4b4b6f;
+    }
+
+    .status-msg {
+      font-size: 12px;
+      color: #7e22ce;
+      font-weight: 600;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: #faf5ff;
+      border: 1px solid #e9d5ff;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .palette {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1.5px #cbd5e1;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .swatch.active,
+    .swatch:hover {
+      transform: scale(1.15);
+      box-shadow: 0 0 0 2.5px #4b4b6f;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #4b4b6f;
+      font-weight: 600;
+    }
+
+    button {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      opacity: 0.94;
+    }
+
+    .btn-eraser {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+
+    .btn-eraser.active {
+      background: #e2e8f0;
+      border-color: #4b4b6f;
+    }
+
+    .btn-clear {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .btn-save {
+      background: linear-gradient(90deg, #ec4899, #8b5cf6);
+      color: #ffffff;
+      margin-left: auto;
+    }
+
+    .canvas-wrap {
+      border: 2px dashed #f472b6;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #ffffff;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 360px;
+      cursor: crosshair;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="board-card">
+    <div class="board-header">
+      <h2>Pizarra Creativa</h2>
+      <span id="saveStatus" class="status-msg">Autoguardado activo</span>
+    </div>
+
+    <div class="toolbar">
+      <div class="palette" id="palette">
+        <button type="button" class="swatch active" data-color="#ec4899" style="background:#ec4899;" title="Rosa"></button>
+        <button type="button" class="swatch" data-color="#a855f7" style="background:#a855f7;" title="Morado"></button>
+        <button type="button" class="swatch" data-color="#4b4b6f" style="background:#4b4b6f;" title="Violeta oscuro"></button>
+        <button type="button" class="swatch" data-color="#0284c7" style="background:#0284c7;" title="Azul"></button>
+        <button type="button" class="swatch" data-color="#10b981" style="background:#10b981;" title="Verde"></button>
+        <button type="button" class="swatch" data-color="#f59e0b" style="background:#f59e0b;" title="Amarillo"></button>
+        <button type="button" class="swatch" data-color="#111827" style="background:#111827;" title="Negro"></button>
+      </div>
+
+      <div class="tool-group">
+        <label for="penSize">Lápiz:</label>
+        <input type="range" id="penSize" min="1" max="24" value="4" />
+        <span id="penSizeLabel">4px</span>
+      </div>
+
+      <button type="button" id="btnEraser" class="btn-eraser">Borrador</button>
+      <button type="button" id="btnClear" class="btn-clear">Limpiar</button>
+      <button type="button" id="btnSavePng" class="btn-save">Guardar .PNG</button>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="drawCanvas" width="740" height="360"></canvas>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "web_pizarra_autosave_v1";
+    const canvas = document.getElementById("drawCanvas");
+    const ctx = canvas.getContext("2d");
+    const statusEl = document.getElementById("saveStatus");
+    const penSizeInput = document.getElementById("penSize");
+    const penSizeLabel = document.getElementById("penSizeLabel");
+    const btnEraser = document.getElementById("btnEraser");
+
+    let isDrawing = false;
+    let isEraser = false;
+    let penColor = "#ec4899";
+    let penSize = 4;
+
+    function fillWhiteBackground() {
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+    }
+
+    function autosaveCanvas() {
+      try {
+        localStorage.setItem(STORAGE_KEY, canvas.toDataURL("image/png"));
+        statusEl.textContent = "Guardado automático listo";
+      } catch (_) {
+        statusEl.textContent = "Listo para exportar .PNG";
+      }
+    }
+
+    function loadSavedCanvas() {
+      fillWhiteBackground();
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return;
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        };
+        img.src = saved;
+      } catch (_) {}
+    }
+
+    function getPointerPos(evt) {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+      };
+    }
+
+    function startStroke(evt) {
+      isDrawing = true;
+      const pos = getPointerPos(evt);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    }
+
+    function moveStroke(evt) {
+      if (!isDrawing) return;
+      if (evt.touches) evt.preventDefault();
+      const pos = getPointerPos(evt);
+      ctx.lineWidth = penSize;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = isEraser ? "#ffffff" : penColor;
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    }
+
+    function endStroke() {
+      if (!isDrawing) return;
+      isDrawing = false;
+      ctx.closePath();
+      autosaveCanvas();
+    }
+
+    canvas.addEventListener("mousedown", startStroke);
+    canvas.addEventListener("mousemove", moveStroke);
+    window.addEventListener("mouseup", endStroke);
+
+    canvas.addEventListener("touchstart", startStroke, { passive: false });
+    canvas.addEventListener("touchmove", moveStroke, { passive: false });
+    canvas.addEventListener("touchend", endStroke);
+
+    document.querySelectorAll(".swatch").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".swatch").forEach((s) => s.classList.remove("active"));
+        btn.classList.add("active");
+        penColor = btn.getAttribute("data-color");
+        isEraser = false;
+        btnEraser.classList.remove("active");
+      });
+    });
+
+    penSizeInput.addEventListener("input", (e) => {
+      penSize = Number(e.target.value) || 4;
+      penSizeLabel.textContent = penSize + "px";
+    });
+
+    btnEraser.addEventListener("click", () => {
+      isEraser = !isEraser;
+      btnEraser.classList.toggle("active", isEraser);
+    });
+
+    document.getElementById("btnClear").addEventListener("click", () => {
+      fillWhiteBackground();
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (_) {}
+      statusEl.textContent = "Pizarra limpiada";
+    });
+
+    document.getElementById("btnSavePng").addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "pizarra_dibujo.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      statusEl.textContent = "Imagen .PNG descargada";
+    });
+
+    loadSavedCanvas();
+  </script>
+</body>
+</html>

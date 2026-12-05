@@ -1,301 +1,302 @@
-<section id="sec-agatha-auto-dibujo" style="max-width:780px; margin:20px auto; background:rgba(255,255,255,0.95); border:2px solid #f5d0fe; border-radius:20px; padding:18px; box-shadow:0 10px 25px rgba(139,92,246,0.14); font-family:system-ui,-apple-system,sans-serif; color:#332d41;">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-    <h2 style="font-size:18px; color:#4B4B6F; margin:0;">Agatha IA · Dibuja lo que le pidas</h2>
-    <span style="font-size:11px; font-weight:700; background:#ede9fe; color:#7e22ce; padding:4px 10px; border-radius:999px;">Motor de Dibujo Local</span>
-  </div>
-
-  <!-- Entrada para pedirle un objeto a Agatha -->
-  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-    <input type="text" id="agPromptInput" placeholder="Escribe un objeto: casa, mesa, carro, sol, arbol, flor, corazon..." style="flex:1 1 250px; padding:10px 12px; border-radius:10px; border:1px solid #f5d0fe; font-size:13px;" />
-    <button type="button" id="agDrawBtn" style="padding:10px 16px; border-radius:10px; border:none; background:linear-gradient(90deg,#ec4899,#8b5cf6); color:#fff; font-size:13px; font-weight:700; cursor:pointer;">Dibujar con Agatha</button>
-    <button type="button" id="agClearAutoBtn" style="padding:10px 13px; border-radius:10px; border:1px solid #fecaca; background:#fee2e2; color:#991b1b; font-size:12px; font-weight:700; cursor:pointer;">Limpiar</button>
-  </div>
-
-  <!-- Atajos rápidos -->
-  <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;">
-    <span style="font-size:12px; color:#6b5e7a; align-self:center;">Probar:</span>
-    <button type="button" class="ag-quick" data-obj="casa" style="padding:5px 10px; border-radius:999px; border:1px solid #f9a8d4; background:#fce7f3; color:#4B4B6F; font-size:12px; font-weight:600; cursor:pointer;">casa</button>
-    <button type="button" class="ag-quick" data-obj="mesa" style="padding:5px 10px; border-radius:999px; border:1px solid #f9a8d4; background:#fce7f3; color:#4B4B6F; font-size:12px; font-weight:600; cursor:pointer;">mesa</button>
-    <button type="button" class="ag-quick" data-obj="carro" style="padding:5px 10px; border-radius:999px; border:1px solid #f9a8d4; background:#fce7f3; color:#4B4B6F; font-size:12px; font-weight:600; cursor:pointer;">carro</button>
-    <button type="button" class="ag-quick" data-obj="sol" style="padding:5px 10px; border-radius:999px; border:1px solid #f9a8d4; background:#fce7f3; color:#4B4B6F; font-size:12px; font-weight:600; cursor:pointer;">sol</button>
-    <button type="button" class="ag-quick" data-obj="arbol" style="padding:5px 10px; border-radius:999px; border:1px solid #f9a8d4; background:#fce7f3; color:#4B4B6F; font-size:12px; font-weight:600; cursor:pointer;">árbol</button>
-    <button type="button" class="ag-quick" data-obj="corazon" style="padding:5px 10px; border-radius:999px; border:1px solid #f9a8d4; background:#fce7f3; color:#4B4B6F; font-size:12px; font-weight:600; cursor:pointer;">corazón</button>
-  </div>
-
-  <!-- Lienzo -->
-  <div style="border:2px dashed #f472b6; border-radius:14px; overflow:hidden; background:#ffffff; margin-bottom:12px;">
-    <canvas id="agAutoCanvas" width="720" height="300" style="display:block; width:100%; height:300px; background:#ffffff;"></canvas>
-  </div>
-
-  <!-- Respuesta de Agatha -->
-  <div id="agAutoReply" style="background:linear-gradient(180deg,#fdf4ff,#ffffff); border:1px solid #f3e8ff; border-left:4px solid #8b5cf6; border-radius:12px; padding:12px 14px; font-size:13.5px; line-height:1.55;">
-    <strong style="color:#4B4B6F;">Agatha IA:</strong> Escribe <em>casa</em>, <em>mesa</em> o <em>carro</em> (o haz clic en un botón) y lo dibujaré aquí mismo.
-  </div>
-</section>
-
-<script>
-(function () {
-  const canvas = document.getElementById("agAutoCanvas");
-  const ctx = canvas.getContext("2d");
-  const input = document.getElementById("agPromptInput");
-  const drawBtn = document.getElementById("agDrawBtn");
-  const clearBtn = document.getElementById("agClearAutoBtn");
-  const replyEl = document.getElementById("agAutoReply");
-
-  function clearBoard() {
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
-  clearBoard();
-
-  function normalizeText(str) {
-    return String(str || "")
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .trim();
-  }
-
-  function runSteps(steps, delayMs = 240) {
-    steps.forEach((fn, idx) => {
-      setTimeout(() => {
-        ctx.save();
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        fn(ctx);
-        ctx.restore();
-      }, idx * delayMs);
-    });
-  }
-
-  const drawings = {
-    casa: {
-      msg: "¡Listo! Dibujé una casita con su techo, puerta y ventana. Imagino un hogar cálido y en paz.",
-      steps: [
-        (c) => {
-          c.fillStyle = "#fce7f3";
-          c.strokeStyle = "#4B4B6F";
-          c.lineWidth = 3;
-          c.fillRect(250, 135, 220, 125);
-          c.strokeRect(250, 135, 220, 125);
-        },
-        (c) => {
-          c.fillStyle = "#ec4899";
-          c.strokeStyle = "#4B4B6F";
-          c.lineWidth = 3;
-          c.beginPath();
-          c.moveTo(230, 135);
-          c.lineTo(360, 55);
-          c.lineTo(490, 135);
-          c.closePath();
-          c.fill();
-          c.stroke();
-        },
-        (c) => {
-          c.fillStyle = "#ddd6fe";
-          c.strokeStyle = "#4B4B6F";
-          c.lineWidth = 2.5;
-          c.fillRect(338, 185, 44, 75);
-          c.strokeRect(338, 185, 44, 75);
-        },
-        (c) => {
-          c.fillStyle = "#bae6fd";
-          c.strokeStyle = "#4B4B6F";
-          c.lineWidth = 2.5;
-          c.fillRect(275, 160, 42, 42);
-          c.strokeRect(275, 160, 42, 42);
-          c.fillRect(403, 160, 42, 42);
-          c.strokeRect(403, 160, 42, 42);
-        }
-      ]
-    },
-    mesa: {
-      msg: "Aquí tienes una mesa dibujada: su tablero superior y sus cuatro patas firmes.",
-      steps: [
-        (c) => {
-          c.fillStyle = "#e9d5ff";
-          c.strokeStyle = "#4B4B6F";
-          c.lineWidth = 3;
-          c.fillRect(190, 120, 340, 26);
-          c.strokeRect(190, 120, 340, 26);
-        },
-        (c) => {
-          c.strokeStyle = "#4B4B6F";
-          c.lineWidth = 8;
-          const legsX = [215, 265, 455, 505];
-          legsX.forEach((lx) => {
-            c.beginPath();
-            c.moveTo(lx, 146);
-            c.lineTo(lx, 250);
-            c.stroke();
-          });
-        }
-      ]
-    },
-    carro: {
-      msg: "¡Aquí está el carro! Con su carrocería, ventanas y dos ruedas listas para rodar.",
-      steps: [
-        (c) => {
-          c.fillStyle = "#fbcfe8";
-          c.strokeStyle = "#4B4B6F";
-          c.lineWidth = 3;
-          c.beginPath();
-          c.moveTo(235, 155);
-          c.lineTo(275, 105);
-          c.lineTo(435, 105);
-          c.lineTo(475, 155);
-          c.closePath();
-          c.fill();
-          c.stroke();
-        },
-        (c) => {
-          c.fillStyle = "#ec4899";
-          c.strokeStyle = "#4B4B6F";
-          c.lineWidth = 3;
-          c.fillRect(185, 155, 350, 62);
-          c.strokeRect(185, 155, 350, 62);
-        },
-        (c) => {
-          c.fillStyle = "#e0f2fe";
-          c.strokeStyle = "#4B4B6F";
-          c.lineWidth = 2;
-          c.fillRect(282, 116, 62, 32);
-          c.strokeRect(282, 116, 62, 32);
-          c.fillRect(362, 116, 62, 32);
-          c.strokeRect(362, 116, 62, 32);
-        },
-        (c) => {
-          [250, 470].forEach((wx) => {
-            c.fillStyle = "#1e293b";
-            c.beginPath();
-            c.arc(wx, 222, 28, 0, Math.PI * 2);
-            c.fill();
-            c.fillStyle = "#cbd5e1";
-            c.beginPath();
-            c.arc(wx, 222, 11, 0, Math.PI * 2);
-            c.fill();
-          });
-        }
-      ]
-    },
-    sol: {
-      msg: "Dibujé un sol brillante para iluminar la pizarra.",
-      steps: [
-        (c) => {
-          c.fillStyle = "#fde047";
-          c.strokeStyle = "#f59e0b";
-          c.lineWidth = 3;
-          c.beginPath();
-          c.arc(360, 150, 48, 0, Math.PI * 2);
-          c.fill();
-          c.stroke();
-        },
-        (c) => {
-          c.strokeStyle = "#f59e0b";
-          c.lineWidth = 4;
-          for (let i = 0; i < 12; i++) {
-            const ang = (i * Math.PI) / 6;
-            c.beginPath();
-            c.moveTo(360 + Math.cos(ang) * 58, 150 + Math.sin(ang) * 58);
-            c.lineTo(360 + Math.cos(ang) * 82, 150 + Math.sin(ang) * 82);
-            c.stroke();
-          }
-        }
-      ]
-    },
-    arbol: {
-      msg: "Un árbol con su tronco y copa verde para recordar la naturaleza.",
-      steps: [
-        (c) => {
-          c.fillStyle = "#a16207";
-          c.fillRect(342, 165, 36, 95);
-        },
-        (c) => {
-          c.fillStyle = "#34d399";
-          c.strokeStyle = "#059669";
-          c.lineWidth = 3;
-          [[360, 125, 52], [320, 145, 42], [400, 145, 42]].forEach(([x, y, r]) => {
-            c.beginPath();
-            c.arc(x, y, r, 0, Math.PI * 2);
-            c.fill();
-            c.stroke();
-          });
-        }
-      ]
-    },
-    corazon: {
-      msg: "Un corazón para recordar el cariño, la paz y el respeto.",
-      steps: [
-        (c) => {
-          c.fillStyle = "#f472b6";
-          c.strokeStyle = "#db2777";
-          c.lineWidth = 3;
-          c.beginPath();
-          c.moveTo(360, 240);
-          c.bezierCurveTo(230, 160, 260, 75, 360, 125);
-          c.bezierCurveTo(460, 75, 490, 160, 360, 240);
-          c.fill();
-          c.stroke();
-        }
-      ]
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeoPizarra · Agatha IA (Dibujo Libre + 1,000 Objetos)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #fdf2f8, #ede9fe);
+      color: #2f263d;
+      padding: 18px;
+      min-height: 100vh;
     }
-  };
-
-  function handleDraw(rawPrompt) {
-    const clean = normalizeText(rawPrompt);
-    if (!clean) {
-      replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Escribe el nombre de algo que quieras que dibuje, como <em>casa</em>, <em>mesa</em> o <em>carro</em>.';
-      return;
+    .neo-app {
+      max-width: 860px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid #f5d0fe;
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(139, 92, 246, 0.15);
     }
+    .neo-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .neo-top h1 {
+      font-size: 20px;
+      color: #4B4B6F;
+    }
+    .neo-pill {
+      background: #fce7f3;
+      color: #9d174d;
+      border: 1px solid #f9a8d4;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .neo-prompt-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .neo-prompt-bar input {
+      flex: 1 1 240px;
+      padding: 10px 13px;
+      border-radius: 11px;
+      border: 1px solid #e9d5ff;
+      font-size: 13px;
+      outline: none;
+    }
+    .neo-prompt-bar input:focus {
+      border-color: #ec4899;
+      box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.14);
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    button:hover { transform: translateY(-1px); opacity: 0.94; }
+    .btn-pink {
+      background: linear-gradient(90deg, #ec4899, #8b5cf6);
+      color: #fff;
+    }
+    .btn-soft {
+      background: #ede9fe;
+      color: #4B4B6F;
+      border: 1px solid #ddd6fe;
+    }
+    .btn-danger {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .quick-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      color: #6b5e7a;
+    }
+    .q-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fdf4ff;
+      color: #4B4B6F;
+      border: 1px solid #f5d0fe;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .tools-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: #faf5ff;
+      border: 1px solid #e9d5ff;
+      border-radius: 13px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1.5px #cbd5e1;
+      padding: 0;
+    }
+    .swatch.active {
+      box-shadow: 0 0 0 2.5px #4B4B6F;
+      transform: scale(1.14);
+    }
+    .canvas-box {
+      border: 2px dashed #f472b6;
+      border-radius: 15px;
+      overflow: hidden;
+      background: #ffffff;
+      touch-action: none;
+      margin-bottom: 12px;
+    }
+    #neoCanvas {
+      display: block;
+      width: 100%;
+      height: 330px;
+      cursor: crosshair;
+      background: #ffffff;
+    }
+    .agatha-chat {
+      background: linear-gradient(180deg, #fdf4ff, #ffffff);
+      border: 1px solid #f3e8ff;
+      border-left: 4px solid #ec4899;
+      border-radius: 13px;
+      padding: 12px 15px;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+    .catalog-preview {
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: #6b5e7a;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="neo-app">
+    <div class="neo-top">
+      <h1>Agatha IA · NeoPizarra Unificada</h1>
+      <span class="neo-pill" id="catalogBadge">Catálogo: 1,000 Objetos Activos</span>
+    </div>
 
-    const matchKey = Object.keys(drawings).find((k) => clean.includes(k));
-    if (matchKey) {
-      runSteps(drawings[matchKey].steps);
-      replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> ' + drawings[matchKey].msg;
-      return;
+    <!-- Pedir a Agatha que dibuje un objeto -->
+    <div class="neo-prompt-bar">
+      <input type="text" id="objInput" placeholder="Escribe un objeto (casa, mesa, carro, sol, robot, guitarra...) o un número 1..1000" />
+      <button type="button" id="btnAskDraw" class="btn-pink">Pedir a Agatha que dibuje</button>
+      <button type="button" id="btnRandomObj" class="btn-soft">Objeto aleatorio</button>
+    </div>
+
+    <div class="quick-row">
+      <span>Rápidos:</span>
+      <button type="button" class="q-btn" data-q="casa">casa</button>
+      <button type="button" class="q-btn" data-q="mesa">mesa</button>
+      <button type="button" class="q-btn" data-q="carro">carro</button>
+      <button type="button" class="q-btn" data-q="sol">sol</button>
+      <button type="button" class="q-btn" data-q="arbol">árbol</button>
+      <button type="button" class="q-btn" data-q="corazon">corazón</button>
+      <button type="button" class="q-btn" data-q="robot">robot</button>
+      <button type="button" class="q-btn" data-q="planeta">planeta</button>
+    </div>
+
+    <!-- Herramientas de dibujo libre -->
+    <div class="tools-bar">
+      <button type="button" class="swatch active" data-c="#ec4899" style="background:#ec4899;" title="Rosa"></button>
+      <button type="button" class="swatch" data-c="#8b5cf6" style="background:#8b5cf6;" title="Morado"></button>
+      <button type="button" class="swatch" data-c="#4B4B6F" style="background:#4B4B6F;" title="Violeta"></button>
+      <button type="button" class="swatch" data-c="#0ea5e9" style="background:#0ea5e9;" title="Azul"></button>
+      <button type="button" class="swatch" data-c="#10b981" style="background:#10b981;" title="Verde"></button>
+      <button type="button" class="swatch" data-c="#f59e0b" style="background:#f59e0b;" title="Amarillo"></button>
+      <button type="button" class="swatch" data-c="#ef4444" style="background:#ef4444;" title="Rojo"></button>
+      <button type="button" class="swatch" data-c="#1e293b" style="background:#1e293b;" title="Negro"></button>
+
+      <label style="font-size:12px; font-weight:600; color:#4B4B6F; margin-left:4px;">
+        Lápiz: <input type="range" id="sizeRange" min="2" max="22" value="4" style="vertical-align:middle; width:72px;" />
+      </label>
+
+      <button type="button" id="btnEraser" class="btn-soft">Borrador</button>
+      <button type="button" id="btnClear" class="btn-danger">Limpiar</button>
+      <button type="button" id="btnDownload" class="btn-soft" style="margin-left:auto;">Guardar .PNG</button>
+    </div>
+
+    <!-- Lienzo unificado -->
+    <div class="canvas-box">
+      <canvas id="neoCanvas" width="810" height="330"></canvas>
+    </div>
+
+    <!-- Respuesta de Agatha -->
+    <div id="agathaReply" class="agatha-chat">
+      <strong style="color:#4B4B6F;">Agatha IA:</strong> ¡Hola! Puedes dibujar libremente con el lápiz o pedirme cualquiera de mis <strong>1,000 objetos</strong> (por ejemplo: <em>carro</em>, <em>casa</em>, <em>mesa</em>, <em>sol</em> o <em>bicicleta</em>).
+    </div>
+
+    <div class="catalog-preview">
+      <span id="catalogSample">Cargando banco de 1,000 objetos...</span>
+      <span>100% Local · Agatha IA</span>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    const canvas = document.getElementById("neoCanvas");
+    const ctx = canvas.getContext("2d");
+    const objInput = document.getElementById("objInput");
+    const askDrawBtn = document.getElementById("btnAskDraw");
+    const randomObjBtn = document.getElementById("btnRandomObj");
+    const sizeRange = document.getElementById("sizeRange");
+    const eraserBtn = document.getElementById("btnEraser");
+    const clearBtn = document.getElementById("btnClear");
+    const downloadBtn = document.getElementById("btnDownload");
+    const replyBox = document.getElementById("agathaReply");
+    const sampleEl = document.getElementById("catalogSample");
+
+    let isDrawing = false;
+    let isEraser = false;
+    let color = "#ec4899";
+    let lineWidth = 4;
+    let userStrokes = 0;
+
+    function norm(str) {
+      return String(str || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim();
     }
 
-    // Boceto simbólico si aún no está en la lista
-    runSteps([
-      (c) => {
-        c.strokeStyle = "#8b5cf6";
-        c.lineWidth = 3;
-        c.beginPath();
-        c.arc(360, 150, 65, 0, Math.PI * 2);
-        c.stroke();
-      },
-      (c) => {
-        c.strokeStyle = "#ec4899";
-        c.lineWidth = 2.5;
-        c.strokeRect(310, 100, 100, 100);
-      }
-    ]);
-    const safeWord = String(rawPrompt).replace(/</g, "<");
-    replyEl.innerHTML =
-      '<strong style="color:#4B4B6F;">Agatha IA:</strong> Aún no tengo una plantilla exacta para "<em>' +
-      safeWord +
-      '</em>", pero hice un boceto de exploración. ¡Pronto seguiré aprendiendo nuevas formas!';
-  }
+    function clearCanvas() {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      userStrokes = 0;
+    }
+    clearCanvas();
 
-  drawBtn.addEventListener("click", () => {
-    handleDraw(input.value);
-    input.value = "";
-    input.focus();
-  });
+    // --- DIBUJO LIBRE DEL USUARIO ---
+    function getPos(e) {
+      const r = canvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: ((cx - r.left) * canvas.width) / r.width,
+        y: ((cy - r.top) * canvas.height) / r.height
+      };
+    }
 
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") drawBtn.click();
-  });
+    function onDown(e) {
+      isDrawing = true;
+      userStrokes += 1;
+      const p = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+    }
 
-  document.querySelectorAll(".ag-quick").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      handleDraw(btn.getAttribute("data-obj"));
-    });
-  });
+    function onMove(e) {
+      if (!isDrawing) return;
+      if (e.touches) e.preventDefault();
+      const p = getPos(e);
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = isEraser ? "#ffffff" : color;
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    }
 
-  clearBtn.addEventListener("click", () => {
-    clearBoard();
-    replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Pizarra limpia. ¿Qué dibujamos ahora?';
-  });
-})();
-</script>
+    function onUp() {
+      if (!isDrawing) return;
+      isDrawing = false;
+      ctx.closePath();
+    }
+
+    canvas.addEventListener("mousedown", onDown);
+    canvas.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    canvas.addEventListener("touchstart", onDown, { passive: false });
+    canvas.addEventListener("touchmove", onMove, { passive: false });
+    canvas.add

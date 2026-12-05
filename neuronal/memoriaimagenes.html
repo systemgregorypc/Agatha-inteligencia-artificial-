@@ -1,118 +1,484 @@
-<section id="sec-auto-imagen" style="max-width:860px; margin:18px auto; background:rgba(255,255,255,0.96); border:2px solid #f5d0fe; border-radius:22px; padding:20px; box-shadow:0 12px 30px rgba(139,92,246,0.15); font-family:system-ui,-apple-system,sans-serif; color:#2f263d;">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-    <h2 style="font-size:19px; color:#4B4B6F; margin:0;">Agatha IA · Carga Automática de Imágenes</h2>
-    <span style="background:#fce7f3; color:#9d174d; border:1px solid #f9a8d4; font-size:12px; font-weight:700; padding:4px 12px; border-radius:999px;">Carpeta: imagenes/</span>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memoria de Imágenes · Agatha IA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #fdf2f8, #ede9fe);
+      color: #2f263d;
+      padding: 18px;
+      min-height: 100vh;
+    }
+    .mem-card {
+      max-width: 880px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.96);
+      border: 2px solid #f5d0fe;
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(139, 92, 246, 0.15);
+    }
+    .mem-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .mem-header h1 {
+      font-size: 20px;
+      color: #4B4B6F;
+    }
+    .mem-badge {
+      background: #fce7f3;
+      color: #9d174d;
+      border: 1px solid #f9a8d4;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    input[type="text"] {
+      flex: 1 1 220px;
+      padding: 10px 13px;
+      border-radius: 11px;
+      border: 1px solid #e9d5ff;
+      font-size: 13px;
+      background: #ffffff;
+      color: #2f263d;
+    }
+    button, .file-label {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-grad {
+      background: linear-gradient(90deg, #ec4899, #8b5cf6);
+      color: #ffffff;
+    }
+    .btn-soft, .file-label {
+      background: #ede9fe;
+      color: #4B4B6F;
+      border: 1px solid #ddd6fe;
+    }
+    .btn-danger {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: #faf5ff;
+      border: 1px solid #e9d5ff;
+      border-radius: 13px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1.5px #cbd5e1;
+      padding: 0;
+    }
+    .swatch.active {
+      box-shadow: 0 0 0 2.5px #4B4B6F;
+      transform: scale(1.14);
+    }
+    .canvas-wrap {
+      border: 2px dashed #f472b6;
+      border-radius: 15px;
+      overflow: hidden;
+      background: #ffffff;
+      touch-action: none;
+      margin-bottom: 12px;
+    }
+    #memCanvas {
+      display: block;
+      width: 100%;
+      height: 300px;
+      cursor: crosshair;
+      background: #ffffff;
+      touch-action: none;
+    }
+    .agatha-box {
+      background: linear-gradient(180deg, #fdf4ff, #ffffff);
+      border: 1px solid #f3e8ff;
+      border-left: 4px solid #ec4899;
+      border-radius: 13px;
+      padding: 12px 15px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      margin-bottom: 14px;
+    }
+    .grid-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #4B4B6F;
+      margin-bottom: 8px;
+    }
+    .mem-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+      max-height: 260px;
+      overflow-y: auto;
+      background: #faf5ff;
+      border: 1px solid #e9d5ff;
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .mem-item {
+      background: #ffffff;
+      border: 1px solid #f3e8ff;
+      border-radius: 12px;
+      padding: 8px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .mem-item:hover {
+      border-color: #ec4899;
+    }
+    .mem-item img {
+      width: 100%;
+      height: 64px;
+      object-fit: contain;
+      background: #fdf4ff;
+      border-radius: 8px;
+    }
+    .mem-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: #4B4B6F;
+    }
+    .mem-meta {
+      font-size: 10.5px;
+      color: #7e22ce;
+    }
+  </style>
+</head>
+<body>
+  <div class="mem-card">
+    <div class="mem-header">
+      <h1>Agatha IA · Memoria de Imágenes</h1>
+      <span class="mem-badge" id="memCountBadge">0 recuerdos guardados</span>
+    </div>
+
+    <!-- Barra de búsqueda y carga de imágenes -->
+    <div class="row">
+      <input type="text" id="memSearchInput" placeholder="Buscar en la memoria de Agatha (ej. uva, casa, mesa, carro)..." />
+      <button type="button" id="btnRecall" class="btn-grad">Recordar dibujo</button>
+      <label class="file-label">
+        Importar imágenes
+        <input type="file" id="memImportFiles" accept="image/*" multiple style="display:none;" />
+      </label>
+    </div>
+
+    <!-- Nombre del objeto para guardar en memoria + herramientas de dibujo -->
+    <div class="row">
+      <input type="text" id="memSaveNameInput" placeholder="Nombre del recuerdo a guardar (ej. uva, sol, carro)..." />
+      <button type="button" id="btnSaveMemory" class="btn-grad">Guardar en memoria</button>
+      <button type="button" id="btnDownloadMemory" class="btn-soft">Descargar .PNG</button>
+      <button type="button" id="btnClearMemoryAll" class="btn-danger">Borrar memoria</button>
+    </div>
+
+    <div class="tools">
+      <button type="button" class="swatch active" data-c="#ec4899" style="background:#ec4899;" title="Rosa"></button>
+      <button type="button" class="swatch" data-c="#8b5cf6" style="background:#8b5cf6;" title="Morado"></button>
+      <button type="button" class="swatch" data-c="#4B4B6F" style="background:#4B4B6F;" title="Violeta"></button>
+      <button type="button" class="swatch" data-c="#0ea5e9" style="background:#0ea5e9;" title="Azul"></button>
+      <button type="button" class="swatch" data-c="#10b981" style="background:#10b981;" title="Verde"></button>
+      <button type="button" class="swatch" data-c="#f59e0b" style="background:#f59e0b;" title="Amarillo"></button>
+      <button type="button" class="swatch" data-c="#1e293b" style="background:#1e293b;" title="Negro"></button>
+
+      <label style="font-size:12px; font-weight:600; color:#4B4B6F; margin-left:4px;">
+        Lápiz: <input type="range" id="memPenSize" min="2" max="22" value="5" style="vertical-align:middle; width:72px;" />
+      </label>
+
+      <button type="button" id="btnMemEraser" class="btn-soft">Borrador</button>
+      <button type="button" id="btnMemClearCanvas" class="btn-danger">Limpiar lienzo</button>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="memCanvas" width="830" height="300"></canvas>
+    </div>
+
+    <div id="agathaMemoryReply" class="agatha-box">
+      <strong style="color:#4B4B6F;">Agatha IA:</strong> Esta es mi memoria visual (<code>memoriaimagenes.html</code>). Busca un recuerdo, dibuja algo nuevo y guárdalo con su nombre.
+    </div>
+
+    <div class="grid-title">Recuerdos visuales guardados</div>
+    <div id="memGrid" class="mem-grid"></div>
   </div>
 
-  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-    <input type="text" id="autoImgInput" placeholder="Escribe el objeto (ej. uva, sol, carro, mesa)..." style="flex:1 1 240px; padding:10px 13px; border-radius:11px; border:1px solid #e9d5ff; font-size:13px;" />
-    <button type="button" id="autoImgBtn" style="padding:10px 16px; border-radius:11px; border:none; background:linear-gradient(90deg,#ec4899,#8b5cf6); color:#fff; font-size:13px; font-weight:700; cursor:pointer;">Mostrar imagen</button>
-    <button type="button" id="autoClearBtn" style="padding:10px 13px; border-radius:11px; border:none; background:#fee2e2; color:#991b1b; font-size:12px; font-weight:700; cursor:pointer;">Limpiar</button>
-  </div>
+  <script>
+  (function () {
+    const STORAGE_KEY = "agatha_memoria_imagenes_v1";
+    const canvas = document.getElementById("memCanvas");
+    const ctx = canvas.getContext("2d");
+    const searchInput = document.getElementById("memSearchInput");
+    const recallBtn = document.getElementById("btnRecall");
+    const importFilesInput = document.getElementById("memImportFiles");
+    const saveNameInput = document.getElementById("memSaveNameInput");
+    const saveMemBtn = document.getElementById("btnSaveMemory");
+    const downloadBtn = document.getElementById("btnDownloadMemory");
+    const clearAllBtn = document.getElementById("btnClearMemoryAll");
+    const penSizeInput = document.getElementById("memPenSize");
+    const eraserBtn = document.getElementById("btnMemEraser");
+    const clearCanvasBtn = document.getElementById("btnMemClearCanvas");
+    const replyEl = document.getElementById("agathaMemoryReply");
+    const gridEl = document.getElementById("memGrid");
+    const badgeEl = document.getElementById("memCountBadge");
 
-  <div style="border:2px dashed #f472b6; border-radius:15px; overflow:hidden; background:#ffffff; margin-bottom:12px;">
-    <canvas id="autoImgCanvas" width="810" height="300" style="display:block; width:100%; height:300px; background:#ffffff;"></canvas>
-  </div>
+    let drawing = false;
+    let eraser = false;
+    let color = "#ec4899";
+    let size = 5;
 
-  <div id="autoImgReply" style="background:linear-gradient(180deg,#fdf4ff,#ffffff); border:1px solid #f3e8ff; border-left:4px solid #ec4899; border-radius:12px; padding:12px 15px; font-size:13.5px; line-height:1.55;">
-    <strong style="color:#4B4B6F;">Agatha IA:</strong> Escribe el nombre de un objeto. Si ya guardaste su imagen en <code>imagenes/</code>, la mostraré automáticamente.
-  </div>
-</section>
-
-<script>
-(function () {
-  const CARPETA = "imagenes/"; // Cambia este nombre si tu carpeta se llama distinto
-  const canvas = document.getElementById("autoImgCanvas");
-  const ctx = canvas.getContext("2d");
-  const input = document.getElementById("autoImgInput");
-  const btn = document.getElementById("autoImgBtn");
-  const clearBtn = document.getElementById("autoClearBtn");
-  const reply = document.getElementById("autoImgReply");
-
-  function limpiar() {
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-  }
-  limpiar();
-
-  function aNombreArchivo(texto) {
-    return String(texto || "")
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9_ ]+/g, "")
-      .trim()
-      .replace(/\s+/g, "_");
-  }
-
-  function bocetoRespaldo(nombre) {
-    limpiar();
-    ctx.save();
-    ctx.strokeStyle = "#8b5cf6";
-    ctx.fillStyle = "#fdf4ff";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(canvas.width / 2, canvas.height / 2, 58, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = "#4B4B6F";
-    ctx.font = "bold 14px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText(nombre, canvas.width / 2, canvas.height / 2 + 5);
-    ctx.restore();
-  }
-
-  function intentarCargar(clave, extensiones, indice) {
-    if (indice >= extensiones.length) {
-      bocetoRespaldo(clave);
-      reply.innerHTML =
-        `<strong style="color:#4B4B6F;">Agatha IA:</strong> Todavía no encontré <code>${CARPETA}${clave}.png</code> (ni .jpg) en la carpeta, pero te dejé un boceto rápido. Cuando subas tu dibujo con ese nombre, aparecerá solo.`;
-      return;
+    function normalizeKey(raw) {
+      return String(raw || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\.(png|jpg|jpeg|webp|gif)$/i, "")
+        .replace(/[^a-z0-9_ ]+/g, "")
+        .trim()
+        .replace(/\s+/g, "_");
     }
 
-    const ext = extensiones[indice];
-    const ruta = `${CARPETA}${clave}.${ext}`;
-    const img = new Image();
+    function clearCanvas() {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    clearCanvas();
 
-    img.onload = () => {
-      limpiar();
-      const escala = Math.min(canvas.width / img.width, canvas.height / img.height) * 0.88;
-      const w = img.width * escala;
-      const h = img.height * escala;
-      const x = (canvas.width - w) / 2;
-      const y = (canvas.height - h) / 2;
-      ctx.drawImage(img, x, y, w, h);
+    function getPt(e) {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) * canvas.width) / (r.width || canvas.width),
+        y: ((e.clientY - r.top) * canvas.height) / (r.height || canvas.height)
+      };
+    }
 
-      reply.innerHTML =
-        `<strong style="color:#4B4B6F;">Agatha IA:</strong> ¡Aquí está! Cargué <code>${ruta}</code> automáticamente desde tu carpeta de dibujos.`;
-    };
-
-    img.onerror = () => {
-      intentarCargar(clave, extensiones, indice + 1);
-    };
-
-    img.src = ruta;
-  }
-
-  function buscarObjeto() {
-    const clave = aNombreArchivo(input.value);
-    if (!clave) return;
-    intentarCargar(clave, ["png", "jpg", "jpeg", "webp"], 0);
-    input.value = "";
-    input.focus();
-  }
-
-  btn.addEventListener("click", buscarObjeto);
-  input.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
+    canvas.addEventListener("pointerdown", (e) => {
       e.preventDefault();
-      buscarObjeto();
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      drawing = true;
+      const p = getPt(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineWidth = size;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = eraser ? "#ffffff" : color;
+      ctx.lineTo(p.x + 0.1, p.y + 0.1);
+      ctx.stroke();
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drawing) return;
+      e.preventDefault();
+      const p = getPt(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    });
+
+    function endStroke(e) {
+      if (!drawing) return;
+      drawing = false;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      ctx.closePath();
     }
-  });
-  clearBtn.addEventListener("click", () => {
-    limpiar();
-    reply.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Lienzo limpio.';
-  });
-})();
-</script>
+
+    canvas.addEventListener("pointerup", endStroke);
+    canvas.addEventListener("pointercancel", endStroke);
+
+    document.querySelectorAll(".swatch").forEach((b) => {
+      b.addEventListener("click", () => {
+        eraser = false;
+        eraserBtn.style.outline = "none";
+        color = b.getAttribute("data-c");
+        document.querySelectorAll(".swatch").forEach((s) => s.classList.remove("active"));
+        b.classList.add("active");
+      });
+    });
+
+    penSizeInput.addEventListener("input", (e) => {
+      size = Number(e.target.value) || 5;
+    });
+
+    eraserBtn.addEventListener("click", () => {
+      eraser = !eraser;
+      eraserBtn.style.outline = eraser ? "2px solid #4B4B6F" : "none";
+    });
+
+    clearCanvasBtn.addEventListener("click", () => {
+      clearCanvas();
+      replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Limpié el lienzo. Tu memoria guardada sigue intacta.';
+    });
+
+    function loadMemories() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveMemories(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 60)));
+      } catch (_) {
+        replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> La memoria local está llena; te recomiendo descargar tu .PNG o borrar recuerdos antiguos.';
+      }
+    }
+
+    function drawDataUrl(dataUrl, label, fechaText) {
+      const img = new Image();
+      img.onload = () => {
+        clearCanvas();
+        const scale = Math.min(canvas.width / img.width, canvas.height / img.height) * 0.88;
+        const w = img.width * scale;
+        const h = img.height * scale;
+        const x = (canvas.width - w) / 2;
+        const y = (canvas.height - h) / 2;
+        ctx.drawImage(img, x, y, w, h);
+        saveNameInput.value = label;
+        replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Recordé <strong>${label}</strong>${fechaText ? " (guardado el " + fechaText + ")" : ""}.`;
+      };
+      img.src = dataUrl;
+    }
+
+    function renderGrid(filterText) {
+      const q = normalizeKey(filterText);
+      const memories = loadMemories();
+      badgeEl.textContent = `${memories.length} recuerdo(s) guardado(s)`;
+
+      const filtered = memories.filter((m) => !q || normalizeKey(m.key).includes(q));
+      if (!filtered.length) {
+        gridEl.innerHTML = `<div style="grid-column:1/-1; font-size:12.5px; color:#6b5e7a;">${
+          memories.length ? "No encontré ningún recuerdo con ese nombre." : "Aún no hay imágenes en mi memoria. Dibuja algo o importa imágenes."
+        }</div>`;
+        return;
+      }
+
+      gridEl.innerHTML = filtered.map((m) => `
+        <button type="button" class="mem-item" data-key="${m.key}">
+          <img src="${m.dataUrl}" alt="${m.key}" />
+          <span class="mem-name">${m.key}</span>
+          <span class="mem-meta">${m.date || "recuerdo"}</span>
+        </button>
+      `).join("");
+
+      gridEl.querySelectorAll(".mem-item").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const found = loadMemories().find((item) => item.key === btn.getAttribute("data-key"));
+          if (found) drawDataUrl(found.dataUrl, found.key, found.date);
+        });
+      });
+    }
+
+    function storeCurrentCanvasAsMemory(customName) {
+      const key = normalizeKey(customName || saveNameInput.value || searchInput.value);
+      if (!key) {
+        replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Escribe el nombre del objeto (por ejemplo <em>uva</em>) antes de guardar en mi memoria.';
+        return;
+      }
+      const dataUrl = canvas.toDataURL("image/png");
+      const nowStr = new Date().toLocaleDateString("es-VE");
+      const list = loadMemories().filter((x) => x.key !== key);
+      list.unshift({ key, dataUrl, date: nowStr });
+      saveMemories(list);
+      renderGrid(searchInput.value);
+      replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Guardé <strong>${key}</strong> en mi memoria visual.`;
+    }
+
+    saveMemBtn.addEventListener("click", () => storeCurrentCanvasAsMemory());
+
+    downloadBtn.addEventListener("click", () => {
+      const key = normalizeKey(saveNameInput.value || searchInput.value) || "recuerdo_agatha";
+      const a = document.createElement("a");
+      a.download = `${key}.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    });
+
+    function recallByQuery(raw) {
+      const q = normalizeKey(raw);
+      if (!q) return;
+      const list = loadMemories();
+      const match = list.find((m) => normalizeKey(m.key) === q) || list.find((m) => normalizeKey(m.key).includes(q));
+      if (match) {
+        drawDataUrl(match.dataUrl, match.key, match.date);
+      } else {
+        replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Aún no tengo guardado un recuerdo para "<strong>${q}</strong>". Puedes dibujarlo aquí y guardarlo en mi memoria.`;
+      }
+    }
+
+    recallBtn.addEventListener("click", () => recallByQuery(searchInput.value));
+    searchInput.addEventListener("input", (e) => renderGrid(e.target.value));
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        recallByQuery(searchInput.value);
+      }
+    });
+
+    importFilesInput.addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+
+      files.forEach((file) => {
+        const key = normalizeKey(file.name);
+        if (!key) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const list = loadMemories().filter((x) => x.key !== key);
+          list.unshift({ key, dataUrl: reader.result, date: new Date().toLocaleDateString("es-VE") });
+          saveMemories(list);
+          renderGrid(searchInput.value);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Importé ${files.length} imagen(es) a mi memoria visual.`;
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      renderGrid("");
+      replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Borré los recuerdos almacenados en este navegador.';
+    });
+
+    renderGrid("");
+  })();
+  </script>
+</body>
+</html>

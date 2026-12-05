@@ -252,4 +252,307 @@
         Lápiz: <input type="range" id="penSize" min="2" max="22" value="5" style="vertical-align:middle; width:72px;" />
       </label>
 
-      <button type="button" id="btnEraser" class="btn-soft">Borrador</
+      <button type="button" id="btnEraser" class="btn-soft">Borrador</button>
+      <button type="button" id="btnClearCanvas" class="btn-danger">Limpiar lienzo</button>
+    </div>
+
+    <!-- Lienzo -->
+    <div class="canvas-box">
+      <canvas id="memCanvas" width="850" height="310"></canvas>
+    </div>
+
+    <!-- Respuesta de Agatha IA -->
+    <div id="agathaReply" class="agatha-reply">
+      <strong style="color:#4B4B6F;">Agatha IA:</strong> Estoy operativa en <code>memoriaimagenes.html</code>. Escribe un objeto (como <em>casa</em> o <em>uva</em>), dibuja aquí o revisa los recuerdos guardados.
+    </div>
+
+    <!-- Cuadrícula de memoria -->
+    <div class="section-label">Recuerdos en la memoria de Agatha</div>
+    <div id="memGrid" class="mem-grid"></div>
+  </div>
+
+  <script>
+  (function () {
+    const STORAGE_KEY = "agatha_memoria_imagenes_v2";
+    const GITHUB_BANK_BASE =
+      "https://github.com/systemgregorypc/Agatha-inteligencia-artificial-/blob/master/neuronal/banco_imagenes/";
+
+    const defaultSeeds = ["casa", "uva", "mesa", "carro", "sol", "arbol", "corazon", "robot"];
+
+    const canvas = document.getElementById("memCanvas");
+    const ctx = canvas.getContext("2d");
+    const searchInput = document.getElementById("searchInput");
+    const searchBtn = document.getElementById("btnSearchRecall");
+    const importInput = document.getElementById("importInput");
+    const saveNameInput = document.getElementById("saveNameInput");
+    const saveMemBtn = document.getElementById("btnSaveMem");
+    const downloadBtn = document.getElementById("btnDownloadPng");
+    const clearLocalBtn = document.getElementById("btnClearLocalMem");
+    const penSizeInput = document.getElementById("penSize");
+    const eraserBtn = document.getElementById("btnEraser");
+    const clearCanvasBtn = document.getElementById("btnClearCanvas");
+    const replyEl = document.getElementById("agathaReply");
+    const gridEl = document.getElementById("memGrid");
+    const badgeEl = document.getElementById("memBadge");
+
+    let drawing = false;
+    let eraser = false;
+    let color = "#ec4899";
+    let size = 5;
+
+    function slugify(raw) {
+      return String(raw || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/\.(png|jpg|jpeg|webp|gif)$/i, "")
+        .replace(/[^a-z0-9_ ]+/g, "")
+        .trim()
+        .replace(/\s+/g, "_");
+    }
+
+    function githubUrlFor(key) {
+      return `${GITHUB_BANK_BASE}${key}.png?raw=true`;
+    }
+
+    function clearSheet() {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    clearSheet();
+
+    // --- Dibujo libre ---
+    function getPt(e) {
+      const r = canvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - r.left) * canvas.width) / (r.width || canvas.width),
+        y: ((e.clientY - r.top) * canvas.height) / (r.height || canvas.height)
+      };
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      drawing = true;
+      const p = getPt(e);
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y);
+      ctx.lineWidth = size;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = eraser ? "#ffffff" : color;
+      ctx.lineTo(p.x + 0.1, p.y + 0.1);
+      ctx.stroke();
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drawing) return;
+      e.preventDefault();
+      const p = getPt(e);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    });
+
+    function endDraw(e) {
+      if (!drawing) return;
+      drawing = false;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      ctx.closePath();
+    }
+
+    canvas.addEventListener("pointerup", endDraw);
+    canvas.addEventListener("pointercancel", endDraw);
+
+    document.querySelectorAll(".swatch").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        eraser = false;
+        eraserBtn.style.outline = "none";
+        color = btn.getAttribute("data-c");
+        document.querySelectorAll(".swatch").forEach((s) => s.classList.remove("active"));
+        btn.classList.add("active");
+      });
+    });
+
+    penSizeInput.addEventListener("input", (e) => {
+      size = Number(e.target.value) || 5;
+    });
+
+    eraserBtn.addEventListener("click", () => {
+      eraser = !eraser;
+      eraserBtn.style.outline = eraser ? "2px solid #4B4B6F" : "none";
+    });
+
+    clearCanvasBtn.addEventListener("click", () => {
+      clearSheet();
+      replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Limpié el lienzo. ¿Qué dibujamos o recordamos ahora?';
+    });
+
+    // --- Memoria local ---
+    function readLocalMemories() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function writeLocalMemories(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(0, 60)));
+      } catch (_) {
+        replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> La memoria local alcanzó su límite; descarga tu dibujo como .PNG o limpia recuerdos antiguos.';
+      }
+    }
+
+    function drawImageSource(src, label, originText) {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        clearSheet();
+        const scale = Math.min(canvas.width / img.width, canvas.height / img.height) * 0.88;
+        const w = img.width * scale;
+        const h = img.height * scale;
+        const x = (canvas.width - w) / 2;
+        const y = (canvas.height - h) / 2;
+        ctx.drawImage(img, x, y, w, h);
+        saveNameInput.value = label;
+        replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Mostrando <strong>${label}</strong> (${originText}).`;
+      };
+      img.onerror = () => {
+        clearSheet();
+        ctx.fillStyle = "#4B4B6F";
+        ctx.font = "bold 15px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`No encontré dibujo aún para "${label}"`, canvas.width / 2, canvas.height / 2);
+        replyEl.innerHTML =
+          `<strong style="color:#4B4B6F;">Agatha IA:</strong> Aún no tengo el archivo de <strong>${label}</strong> en mi memoria ni en <code>banco_imagenes/</code>. ¡Puedes dibujarlo aquí y guardarlo!`;
+      };
+      img.src = src;
+    }
+
+    function recallObject(rawName) {
+      const key = slugify(rawName);
+      if (!key) return;
+
+      const localList = readLocalMemories();
+      const localMatch = localList.find((m) => m.key === key);
+      if (localMatch) {
+        drawImageSource(localMatch.dataUrl, key, "memoria local de Agatha");
+        return;
+      }
+
+      drawImageSource(githubUrlFor(key), key, `banco_imagenes/${key}.png`);
+    }
+
+    function saveCanvasMemory() {
+      const key = slugify(saveNameInput.value || searchInput.value);
+      if (!key) {
+        replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Escribe el nombre del objeto (por ejemplo <em>uva</em>) antes de guardar en mi memoria.';
+        return;
+      }
+      const dataUrl = canvas.toDataURL("image/png");
+      const now = new Date().toLocaleDateString("es-VE");
+      const list = readLocalMemories().filter((x) => x.key !== key);
+      list.unshift({ key, dataUrl, date: now });
+      writeLocalMemories(list);
+      renderMemories(searchInput.value);
+      replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Guardé <strong>${key}</strong> en mi memoria visual.`;
+    }
+
+    function renderMemories(filterText) {
+      const q = slugify(filterText);
+      const localList = readLocalMemories();
+
+      // Combina recuerdos locales y semillas del banco GitHub
+      const combined = [];
+      const seen = new Set();
+
+      localList.forEach((m) => {
+        if (!seen.has(m.key)) {
+          seen.add(m.key);
+          combined.push({ key: m.key, thumb: m.dataUrl, tag: "memoria local" });
+        }
+      });
+
+      defaultSeeds.forEach((s) => {
+        if (!seen.has(s)) {
+          seen.add(s);
+          combined.push({ key: s, thumb: githubUrlFor(s), tag: "banco github" });
+        }
+      });
+
+      badgeEl.textContent = `${localList.length} en memoria local · Banco GitHub activo`;
+
+      const filtered = combined.filter((item) => !q || item.key.includes(q));
+      if (!filtered.length) {
+        gridEl.innerHTML = `<div style="grid-column:1/-1; font-size:12.5px; color:#6b5e7a;">No hay coincidencias para "${filterText}".</div>`;
+        return;
+      }
+
+      gridEl.innerHTML = filtered.map((it) => `
+        <button type="button" class="mem-card" data-key="${it.key}">
+          <img src="${it.thumb}" alt="${it.key}" onerror="this.style.opacity='0.25'" />
+          <span class="mem-title">${it.key}</span>
+          <span class="mem-sub">${it.tag}</span>
+        </button>
+      `).join("");
+
+      gridEl.querySelectorAll(".mem-card").forEach((btn) => {
+        btn.addEventListener("click", () => recallObject(btn.getAttribute("data-key")));
+      });
+    }
+
+    searchBtn.addEventListener("click", () => recallObject(searchInput.value));
+    searchInput.addEventListener("input", (e) => renderMemories(e.target.value));
+    searchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        recallObject(searchInput.value);
+      }
+    });
+
+    document.querySelectorAll(".q-chip").forEach((chip) => {
+      chip.addEventListener("click", () => recallObject(chip.getAttribute("data-obj")));
+    });
+
+    saveMemBtn.addEventListener("click", saveCanvasMemory);
+
+    downloadBtn.addEventListener("click", () => {
+      const key = slugify(saveNameInput.value || searchInput.value) || "dibujo_agatha";
+      const a = document.createElement("a");
+      a.download = `${key}.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    });
+
+    importInput.addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      files.forEach((file) => {
+        const key = slugify(file.name);
+        if (!key) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const list = readLocalMemories().filter((x) => x.key !== key);
+          list.unshift({ key, dataUrl: reader.result, date: new Date().toLocaleDateString("es-VE") });
+          writeLocalMemories(list);
+          renderMemories(searchInput.value);
+        };
+        reader.readAsDataURL(file);
+      });
+      replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Importé ${files.length} imagen(es) a mi memoria.`;
+    });
+
+    clearLocalBtn.addEventListener("click", () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      renderMemories(searchInput.value);
+      replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Limpié los recuerdos guardados en este navegador.';
+    });
+
+    renderMemories("");
+  })();
+  </script>
+</body>
+</html>

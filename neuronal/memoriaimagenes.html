@@ -14,7 +14,7 @@
       min-height: 100vh;
     }
     .mem-wrap {
-      max-width: 900px;
+      max-width: 920px;
       margin: 0 auto;
       background: rgba(255, 255, 255, 0.96);
       border: 2px solid #f5d0fe;
@@ -62,17 +62,33 @@
     button, .file-btn {
       border: none;
       border-radius: 10px;
-      padding: 9px 14px;
-      font-size: 12.5px;
+      padding: 8px 12px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      background: #ffffff;
+      color: #4B4B6F;
+      border: 1px solid #e9d5ff;
+    }
+    button:hover, .file-btn:hover {
+      background: #faf5ff;
+    }
+    button.active-tool {
+      background: linear-gradient(90deg, #ec4899, #8b5cf6);
+      color: #ffffff;
+      border-color: transparent;
     }
     .btn-grad {
       background: linear-gradient(90deg, #ec4899, #8b5cf6);
       color: #ffffff;
+      border: none;
+    }
+    .btn-grad:hover {
+      opacity: 0.95;
+      background: linear-gradient(90deg, #ec4899, #8b5cf6);
     }
     .btn-soft, .file-btn {
       background: #ede9fe;
@@ -82,6 +98,7 @@
     .btn-danger {
       background: #fee2e2;
       color: #991b1b;
+      border: 1px solid #fecaca;
     }
     .quick-bar {
       display: flex;
@@ -103,14 +120,25 @@
     }
     .tools {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
+      flex-direction: column;
+      gap: 9px;
       background: #faf5ff;
       border: 1px solid #e9d5ff;
       border-radius: 13px;
       padding: 10px 12px;
       margin-bottom: 12px;
+    }
+    .tools-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .sep {
+      width: 1px;
+      height: 22px;
+      background: #e9d5ff;
+      margin: 0 3px;
     }
     .swatch {
       width: 24px;
@@ -124,21 +152,36 @@
       box-shadow: 0 0 0 2.5px #4B4B6F;
       transform: scale(1.14);
     }
+    .zoom-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: #4B4B6F;
+      min-width: 44px;
+      text-align: center;
+    }
     .canvas-box {
       border: 2px dashed #f472b6;
       border-radius: 15px;
-      overflow: hidden;
-      background: #ffffff;
-      touch-action: none;
+      overflow: auto;
+      background: #f3e8ff;
+      max-height: 430px;
       margin-bottom: 12px;
+      position: relative;
+    }
+    .canvas-stage {
+      width: 850px;
+      height: 310px;
+      margin: 0 auto;
+      position: relative;
     }
     #memCanvas {
       display: block;
-      width: 100%;
+      width: 850px;
       height: 310px;
       cursor: crosshair;
       background: #ffffff;
       touch-action: none;
+      transform-origin: top left;
     }
     .agatha-reply {
       background: linear-gradient(180deg, #fdf4ff, #ffffff);
@@ -238,32 +281,67 @@
       <button type="button" id="btnClearLocalMem" class="btn-danger">Borrar memoria local</button>
     </div>
 
-    <!-- Herramientas de pizarra -->
+    <!-- Herramientas de Paint + Lupa -->
     <div class="tools">
-      <button type="button" class="swatch active" data-c="#ec4899" style="background:#ec4899;" title="Rosa"></button>
-      <button type="button" class="swatch" data-c="#8b5cf6" style="background:#8b5cf6;" title="Morado"></button>
-      <button type="button" class="swatch" data-c="#4B4B6F" style="background:#4B4B6F;" title="Violeta"></button>
-      <button type="button" class="swatch" data-c="#0ea5e9" style="background:#0ea5e9;" title="Azul"></button>
-      <button type="button" class="swatch" data-c="#10b981" style="background:#10b981;" title="Verde"></button>
-      <button type="button" class="swatch" data-c="#f59e0b" style="background:#f59e0b;" title="Amarillo"></button>
-      <button type="button" class="swatch" data-c="#1e293b" style="background:#1e293b;" title="Negro"></button>
+      <div class="tools-line">
+        <button type="button" class="tool-btn active-tool" data-tool="pencil">✏️ Lápiz</button>
+        <button type="button" class="tool-btn" data-tool="brush">🖌️ Pincel</button>
+        <button type="button" class="tool-btn" data-tool="eraser">🧹 Borrador</button>
+        <button type="button" class="tool-btn" data-tool="fill">🪣 Relleno</button>
+        <button type="button" class="tool-btn" data-tool="line">📏 Línea</button>
+        <button type="button" class="tool-btn" data-tool="rect">⬜ Rectángulo</button>
+        <button type="button" class="tool-btn" data-tool="circle">⭕ Círculo</button>
+        <button type="button" class="tool-btn" data-tool="text">🔤 Texto</button>
+        <button type="button" class="tool-btn" data-tool="picker">💧 Cuentagotas</button>
+        <button type="button" class="tool-btn" data-tool="loupe">🔍 Lupa</button>
 
-      <label style="font-size:12px; font-weight:600; color:#4B4B6F; margin-left:4px;">
-        Lápiz: <input type="range" id="penSize" min="2" max="22" value="5" style="vertical-align:middle; width:72px;" />
-      </label>
+        <span class="sep"></span>
 
-      <button type="button" id="btnEraser" class="btn-soft">Borrador</button>
-      <button type="button" id="btnClearCanvas" class="btn-danger">Limpiar lienzo</button>
+        <button type="button" id="btnUndo" title="Deshacer (Ctrl+Z)">↩️ Deshacer</button>
+        <button type="button" id="btnRedo" title="Rehacer (Ctrl+Y)">↪️ Rehacer</button>
+        <button type="button" id="btnClearCanvas" class="btn-danger">Limpiar lienzo</button>
+      </div>
+
+      <div class="tools-line">
+        <button type="button" class="swatch active" data-c="#ec4899" style="background:#ec4899;" title="Rosa"></button>
+        <button type="button" class="swatch" data-c="#8b5cf6" style="background:#8b5cf6;" title="Morado"></button>
+        <button type="button" class="swatch" data-c="#4B4B6F" style="background:#4B4B6F;" title="Violeta"></button>
+        <button type="button" class="swatch" data-c="#0ea5e9" style="background:#0ea5e9;" title="Azul"></button>
+        <button type="button" class="swatch" data-c="#10b981" style="background:#10b981;" title="Verde"></button>
+        <button type="button" class="swatch" data-c="#f59e0b" style="background:#f59e0b;" title="Amarillo"></button>
+        <button type="button" class="swatch" data-c="#ef4444" style="background:#ef4444;" title="Rojo"></button>
+        <button type="button" class="swatch" data-c="#1e293b" style="background:#1e293b;" title="Negro"></button>
+        <input type="color" id="customColorInput" value="#ec4899" title="Elegir cualquier color" style="width:28px; height:24px; border:none; background:transparent; cursor:pointer;" />
+
+        <label style="font-size:12px; font-weight:600; color:#4B4B6F; margin-left:4px;">
+          Grosor: <input type="range" id="penSize" min="1" max="28" value="5" style="vertical-align:middle; width:72px;" />
+        </label>
+
+        <label style="display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:600; color:#4B4B6F; margin-left:4px;">
+          <input type="checkbox" id="fillShapeCheck" /> Rellenar figura
+        </label>
+
+        <input type="text" id="textToolValue" placeholder="Texto para escribir..." style="flex:0 1 155px; padding:6px 10px; font-size:12px;" />
+
+        <span class="sep"></span>
+
+        <button type="button" id="btnZoomOut" title="Alejar">➖</button>
+        <span class="zoom-badge" id="zoomReadout">100%</span>
+        <button type="button" id="btnZoomIn" title="Acercar">➕</button>
+        <button type="button" id="btnZoomReset" title="Tamaño normal">1:1</button>
+      </div>
     </div>
 
     <!-- Lienzo -->
-    <div class="canvas-box">
-      <canvas id="memCanvas" width="850" height="310"></canvas>
+    <div class="canvas-box" id="canvasBox">
+      <div class="canvas-stage" id="canvasStage">
+        <canvas id="memCanvas" width="850" height="310"></canvas>
+      </div>
     </div>
 
     <!-- Respuesta de Agatha IA -->
     <div id="agathaReply" class="agatha-reply">
-      <strong style="color:#4B4B6F;">Agatha IA:</strong> Lista para dibujar y recordar. Haz clic en <em>casa</em> o busca cualquier dibujo de tu carpeta.
+      <strong style="color:#4B4B6F;">Agatha IA:</strong> Lista para dibujar y recordar. Haz clic en <em>casa</em> o busca cualquier dibujo de tu carpeta, y usa la <strong>Lupa</strong> o las herramientas de Paint para crear encima.
     </div>
 
     <!-- Cuadrícula de memoria -->
@@ -273,6 +351,8 @@
 
   <script>
   (function () {
+    const BASE_W = 850;
+    const BASE_H = 310;
     const STORAGE_KEY = "agatha_memoria_imagenes_v2";
     // URL directa de raw.githubusercontent.com (evita redirecciones y bloqueos)
     const GITHUB_RAW_BASE =
@@ -280,8 +360,11 @@
 
     const defaultSeeds = ["casa", "uva", "mesa", "carro", "sol", "arbol", "corazon", "robot"];
 
+    const canvasBox = document.getElementById("canvasBox");
+    const canvasStage = document.getElementById("canvasStage");
     const canvas = document.getElementById("memCanvas");
     const ctx = canvas.getContext("2d");
+
     const searchInput = document.getElementById("searchInput");
     const searchBtn = document.getElementById("btnSearchRecall");
     const importInput = document.getElementById("importInput");
@@ -289,17 +372,35 @@
     const saveMemBtn = document.getElementById("btnSaveMem");
     const downloadBtn = document.getElementById("btnDownloadPng");
     const clearLocalBtn = document.getElementById("btnClearLocalMem");
+
     const penSizeInput = document.getElementById("penSize");
-    const eraserBtn = document.getElementById("btnEraser");
+    const customColorInput = document.getElementById("customColorInput");
+    const fillShapeCheck = document.getElementById("fillShapeCheck");
+    const textToolValue = document.getElementById("textToolValue");
     const clearCanvasBtn = document.getElementById("btnClearCanvas");
+    const undoBtn = document.getElementById("btnUndo");
+    const redoBtn = document.getElementById("btnRedo");
+
+    const zoomOutBtn = document.getElementById("btnZoomOut");
+    const zoomInBtn = document.getElementById("btnZoomIn");
+    const zoomResetBtn = document.getElementById("btnZoomReset");
+    const zoomReadout = document.getElementById("zoomReadout");
+
     const replyEl = document.getElementById("agathaReply");
     const gridEl = document.getElementById("memGrid");
     const badgeEl = document.getElementById("memBadge");
 
+    let currentTool = "pencil";
     let drawing = false;
-    let eraser = false;
     let color = "#ec4899";
     let size = 5;
+    let zoom = 1;
+    let startPt = { x: 0, y: 0 };
+    let shapeSnapshot = null;
+
+    const undoStack = [];
+    const redoStack = [];
+    const MAX_HISTORY = 25;
 
     function slugify(raw) {
       return String(raw || "")
@@ -316,76 +417,329 @@
       return `${GITHUB_RAW_BASE}${key}.png`;
     }
 
+    function applyZoom(newZoom) {
+      zoom = Math.max(0.5, Math.min(4, Number(newZoom.toFixed(2))));
+      canvas.style.transform = `scale(${zoom})`;
+      canvasStage.style.width = `${Math.round(BASE_W * zoom)}px`;
+      canvasStage.style.height = `${Math.round(BASE_H * zoom)}px`;
+      zoomReadout.textContent = `${Math.round(zoom * 100)}%`;
+    }
+
+    function pushHistory() {
+      try {
+        undoStack.push(ctx.getImageData(0, 0, BASE_W, BASE_H));
+        if (undoStack.length > MAX_HISTORY) undoStack.shift();
+        redoStack.length = 0;
+      } catch (_) {}
+    }
+
+    function undo() {
+      if (!undoStack.length) return;
+      try {
+        redoStack.push(ctx.getImageData(0, 0, BASE_W, BASE_H));
+        ctx.putImageData(undoStack.pop(), 0, 0);
+      } catch (_) {}
+    }
+
+    function redo() {
+      if (!redoStack.length) return;
+      try {
+        undoStack.push(ctx.getImageData(0, 0, BASE_W, BASE_H));
+        ctx.putImageData(redoStack.pop(), 0, 0);
+      } catch (_) {}
+    }
+
     function clearSheet() {
       ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, BASE_W, BASE_H);
     }
     clearSheet();
+    pushHistory();
 
-    // --- Dibujo libre ---
     function getPt(e) {
       const r = canvas.getBoundingClientRect();
       return {
-        x: ((e.clientX - r.left) * canvas.width) / (r.width || canvas.width),
-        y: ((e.clientY - r.top) * canvas.height) / (r.height || canvas.height)
+        x: ((e.clientX - r.left) * BASE_W) / (r.width || BASE_W),
+        y: ((e.clientY - r.top) * BASE_H) / (r.height || BASE_H)
       };
     }
 
-    canvas.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-      drawing = true;
-      const p = getPt(e);
-      ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
+    function hexToRgb(hex) {
+      const clean = String(hex || "#000000").replace("#", "");
+      const full = clean.length === 3
+        ? clean.split("").map((c) => c + c).join("")
+        : clean.padEnd(6, "0");
+      const num = parseInt(full.slice(0, 6), 16);
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+
+    function rgbToHex(r, g, b) {
+      return "#" + [r, g, b].map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, "0")).join("");
+    }
+
+    function setActiveColor(hex) {
+      color = hex;
+      if (/^#[0-9a-fA-F]{6}$/.test(hex)) customColorInput.value = hex;
+      document.querySelectorAll(".swatch").forEach((s) => {
+        s.classList.toggle("active", s.getAttribute("data-c").toLowerCase() === hex.toLowerCase());
+      });
+    }
+
+    function selectTool(toolName) {
+      currentTool = toolName;
+      document.querySelectorAll(".tool-btn").forEach((b) => {
+        b.classList.toggle("active-tool", b.getAttribute("data-tool") === toolName);
+      });
+      if (toolName === "loupe") canvas.style.cursor = "zoom-in";
+      else if (toolName === "text") canvas.style.cursor = "text";
+      else canvas.style.cursor = "crosshair";
+    }
+
+    // Relleno (balde de pintura de Paint)
+    function floodFillAt(sx, sy, fillHex) {
+      try {
+        const imgData = ctx.getImageData(0, 0, BASE_W, BASE_H);
+        const data = imgData.data;
+        const x0 = Math.floor(sx);
+        const y0 = Math.floor(sy);
+        if (x0 < 0 || x0 >= BASE_W || y0 < 0 || y0 >= BASE_H) return;
+
+        const idx0 = (y0 * BASE_W + x0) * 4;
+        const tr = data[idx0], tg = data[idx0 + 1], tb = data[idx0 + 2];
+        const fill = hexToRgb(fillHex);
+        if (tr === fill.r && tg === fill.g && tb === fill.b) return;
+
+        const tol = 32;
+        const match = (i) =>
+          Math.abs(data[i] - tr) <= tol &&
+          Math.abs(data[i + 1] - tg) <= tol &&
+          Math.abs(data[i + 2] - tb) <= tol;
+
+        const seen = new Uint8Array(BASE_W * BASE_H);
+        const stack = [x0, y0];
+
+        while (stack.length > 0) {
+          const y = stack.pop();
+          const x = stack.pop();
+          if (x < 0 || x >= BASE_W || y < 0 || y >= BASE_H) continue;
+          const pos = y * BASE_W + x;
+          if (seen[pos]) continue;
+          const i = pos * 4;
+          if (!match(i)) continue;
+
+          seen[pos] = 1;
+          data[i] = fill.r;
+          data[i + 1] = fill.g;
+          data[i + 2] = fill.b;
+          data[i + 3] = 255;
+
+          stack.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
+        }
+
+        ctx.putImageData(imgData, 0, 0);
+      } catch (_) {
+        replyEl.innerHTML =
+          '<strong style="color:#4B4B6F;">Agatha IA:</strong> El navegador bloqueó el balde sobre una imagen externa; usa Lápiz, Pincel o importa el archivo desde tu PC.';
+      }
+    }
+
+    function drawShape(p0, p1) {
+      ctx.save();
       ctx.lineWidth = size;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      ctx.strokeStyle = eraser ? "#ffffff" : color;
-      ctx.lineTo(p.x + 0.1, p.y + 0.1);
-      ctx.stroke();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+
+      if (currentTool === "line") {
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+      } else if (currentTool === "rect") {
+        const x = Math.min(p0.x, p1.x);
+        const y = Math.min(p0.y, p1.y);
+        const w = Math.abs(p1.x - p0.x);
+        const h = Math.abs(p1.y - p0.y);
+        if (fillShapeCheck.checked) ctx.fillRect(x, y, w, h);
+        else ctx.strokeRect(x, y, w, h);
+      } else if (currentTool === "circle") {
+        const rx = Math.abs(p1.x - p0.x) / 2;
+        const ry = Math.abs(p1.y - p0.y) / 2;
+        const cx = Math.min(p0.x, p1.x) + rx;
+        const cy = Math.min(p0.y, p1.y) + ry;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, Math.max(1, rx), Math.max(1, ry), 0, 0, Math.PI * 2);
+        if (fillShapeCheck.checked) ctx.fill();
+        else ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    canvas.addEventListener("contextmenu", (e) => {
+      if (currentTool === "loupe") e.preventDefault();
+    });
+
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      const p = getPt(e);
+
+      // Lupa: clic izquierdo acerca, clic derecho aleja
+      if (currentTool === "loupe") {
+        const factor = e.button === 2 ? 0.75 : 1.35;
+        applyZoom(zoom * factor);
+        canvasBox.scrollLeft = Math.max(0, p.x * zoom - canvasBox.clientWidth / 2);
+        canvasBox.scrollTop = Math.max(0, p.y * zoom - canvasBox.clientHeight / 2);
+        replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Lupa en <strong>${Math.round(zoom * 100)}%</strong> (clic izquierdo acerca, clic derecho aleja).`;
+        return;
+      }
+
+      // Cuentagotas
+      if (currentTool === "picker") {
+        try {
+          const px = Math.max(0, Math.min(BASE_W - 1, Math.floor(p.x)));
+          const py = Math.max(0, Math.min(BASE_H - 1, Math.floor(p.y)));
+          const d = ctx.getImageData(px, py, 1, 1).data;
+          const picked = rgbToHex(d[0], d[1], d[2]);
+          setActiveColor(picked);
+          selectTool("pencil");
+          replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Tomé el color <code>${picked}</code>.`;
+        } catch (_) {
+          replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> No pude leer ese color en el lienzo.';
+        }
+        return;
+      }
+
+      // Texto
+      if (currentTool === "text") {
+        const txt = (textToolValue.value || "").trim() || "Agatha";
+        pushHistory();
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.font = `bold ${Math.max(14, size * 4)}px system-ui, sans-serif`;
+        ctx.fillText(txt, p.x, p.y);
+        ctx.restore();
+        return;
+      }
+
+      // Balde de relleno
+      if (currentTool === "fill") {
+        pushHistory();
+        floodFillAt(p.x, p.y, color);
+        return;
+      }
+
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      drawing = true;
+      startPt = p;
+      pushHistory();
+
+      if (currentTool === "pencil" || currentTool === "brush" || currentTool === "eraser") {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        if (currentTool === "eraser") {
+          ctx.lineWidth = Math.max(10, size * 2.2);
+          ctx.strokeStyle = "#ffffff";
+          ctx.globalAlpha = 1;
+        } else if (currentTool === "brush") {
+          ctx.lineWidth = size * 2.2;
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = 0.55;
+        } else {
+          ctx.lineWidth = size;
+          ctx.strokeStyle = color;
+          ctx.globalAlpha = 1;
+        }
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineTo(p.x + 0.1, p.y + 0.1);
+        ctx.stroke();
+      } else if (currentTool === "line" || currentTool === "rect" || currentTool === "circle") {
+        try {
+          shapeSnapshot = ctx.getImageData(0, 0, BASE_W, BASE_H);
+        } catch (_) {
+          shapeSnapshot = null;
+        }
+      }
     });
 
     canvas.addEventListener("pointermove", (e) => {
       if (!drawing) return;
       e.preventDefault();
       const p = getPt(e);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
+
+      if (currentTool === "pencil" || currentTool === "brush" || currentTool === "eraser") {
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      } else if (
+        (currentTool === "line" || currentTool === "rect" || currentTool === "circle") &&
+        shapeSnapshot
+      ) {
+        ctx.putImageData(shapeSnapshot, 0, 0);
+        drawShape(startPt, p);
+      }
     });
 
     function endDraw(e) {
       if (!drawing) return;
       drawing = false;
       try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
-      ctx.closePath();
+
+      if (currentTool === "pencil" || currentTool === "brush" || currentTool === "eraser") {
+        ctx.closePath();
+        ctx.restore();
+      } else if (currentTool === "line" || currentTool === "rect" || currentTool === "circle") {
+        const p = getPt(e);
+        if (shapeSnapshot) {
+          try { ctx.putImageData(shapeSnapshot, 0, 0); } catch (_) {}
+        }
+        drawShape(startPt, p);
+        shapeSnapshot = null;
+      }
     }
 
     canvas.addEventListener("pointerup", endDraw);
     canvas.addEventListener("pointercancel", endDraw);
 
-    document.querySelectorAll(".swatch").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        eraser = false;
-        eraserBtn.style.outline = "none";
-        color = btn.getAttribute("data-c");
-        document.querySelectorAll(".swatch").forEach((s) => s.classList.remove("active"));
-        btn.classList.add("active");
-      });
+    document.querySelectorAll(".tool-btn").forEach((btn) => {
+      btn.addEventListener("click", () => selectTool(btn.getAttribute("data-tool")));
     });
+
+    document.querySelectorAll(".swatch").forEach((btn) => {
+      btn.addEventListener("click", () => setActiveColor(btn.getAttribute("data-c")));
+    });
+
+    customColorInput.addEventListener("input", (e) => setActiveColor(e.target.value));
 
     penSizeInput.addEventListener("input", (e) => {
       size = Number(e.target.value) || 5;
     });
 
-    eraserBtn.addEventListener("click", () => {
-      eraser = !eraser;
-      eraserBtn.style.outline = eraser ? "2px solid #4B4B6F" : "none";
+    undoBtn.addEventListener("click", undo);
+    redoBtn.addEventListener("click", redo);
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        if (e.shiftKey) redo();
+        else undo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+        redo();
+      }
     });
 
     clearCanvasBtn.addEventListener("click", () => {
+      pushHistory();
       clearSheet();
       replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Limpié el lienzo. ¿Qué dibujamos o recordamos ahora?';
+    });
+
+    zoomOutBtn.addEventListener("click", () => applyZoom(zoom - 0.25));
+    zoomInBtn.addEventListener("click", () => applyZoom(zoom + 0.25));
+    zoomResetBtn.addEventListener("click", () => {
+      applyZoom(1);
+      canvasBox.scrollLeft = 0;
+      canvasBox.scrollTop = 0;
     });
 
     // --- Memoria local ---
@@ -409,24 +763,24 @@
 
     function drawImageSource(src, label, originText) {
       const img = new Image();
-      // No usamos crossOrigin="anonymous" aquí para que el navegador nunca bloquee la carga en la pizarra
       img.onload = () => {
+        pushHistory();
         clearSheet();
-        const scale = Math.min(canvas.width / img.width, canvas.height / img.height) * 0.88;
+        const scale = Math.min(BASE_W / img.width, BASE_H / img.height) * 0.88;
         const w = img.width * scale;
         const h = img.height * scale;
-        const x = (canvas.width - w) / 2;
-        const y = (canvas.height - h) / 2;
+        const x = (BASE_W - w) / 2;
+        const y = (BASE_H - h) / 2;
         ctx.drawImage(img, x, y, w, h);
         saveNameInput.value = label;
-        replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Mostrando <strong>${label}</strong> (${originText}). Ya puedes pintar encima si quieres.`;
+        replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Mostrando <strong>${label}</strong> (${originText}). Ya puedes pintar encima con todas las herramientas.`;
       };
       img.onerror = () => {
         clearSheet();
         ctx.fillStyle = "#4B4B6F";
         ctx.font = "bold 15px system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(`Aún no está "${label}.png" en la carpeta`, canvas.width / 2, canvas.height / 2);
+        ctx.fillText(`Aún no está "${label}.png" en la carpeta`, BASE_W / 2, BASE_H / 2);
         replyEl.innerHTML =
           `<strong style="color:#4B4B6F;">Agatha IA:</strong> No encontré <code>${label}.png</code> en <code>banco_imagenes/</code> todavía. ¡Dibújalo aquí y guárdalo!`;
       };

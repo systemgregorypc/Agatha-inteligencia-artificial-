@@ -1,0 +1,184 @@
+<section id="sec-agatha-arte" style="max-width:780px; margin:20px auto; background:rgba(255,255,255,0.94); border:2px solid #f5d0fe; border-radius:20px; padding:18px; box-shadow:0 10px 25px rgba(139,92,246,0.14); font-family:system-ui,-apple-system,sans-serif; color:#332d41;">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+    <h2 style="font-size:18px; color:#4B4B6F; margin:0;">Dibuja para Agatha IA · Respuesta en Vivo</h2>
+    <span style="font-size:11px; font-weight:700; background:#ede9fe; color:#7e22ce; padding:4px 10px; border-radius:999px;">Agatha Operativa</span>
+  </div>
+
+  <!-- Barra de herramientas -->
+  <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; background:#faf5ff; border:1px solid #e9d5ff; border-radius:12px; padding:10px; margin-bottom:12px;">
+    <button type="button" class="ag-color" data-color="#ec4899" style="width:24px;height:24px;border-radius:50%;border:2px solid #4B4B6F;background:#ec4899;cursor:pointer;" title="Rosa"></button>
+    <button type="button" class="ag-color" data-color="#8b5cf6" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1;background:#8b5cf6;cursor:pointer;" title="Morado"></button>
+    <button type="button" class="ag-color" data-color="#0ea5e9" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1;background:#0ea5e9;cursor:pointer;" title="Azul"></button>
+    <button type="button" class="ag-color" data-color="#10b981" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1;background:#10b981;cursor:pointer;" title="Verde"></button>
+    <button type="button" class="ag-color" data-color="#f59e0b" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1;background:#f59e0b;cursor:pointer;" title="Amarillo"></button>
+    <button type="button" class="ag-color" data-color="#ef4444" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1;background:#ef4444;cursor:pointer;" title="Rojo"></button>
+    <button type="button" class="ag-color" data-color="#1e293b" style="width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #cbd5e1;background:#1e293b;cursor:pointer;" title="Oscuro"></button>
+
+    <label style="font-size:12px; font-weight:600; color:#4B4B6F; margin-left:6px;">
+      Grosor:
+      <input type="range" id="agBrushSize" min="2" max="20" value="4" style="vertical-align:middle; width:70px;" />
+    </label>
+
+    <button type="button" id="agEraserBtn" style="padding:6px 11px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#334155; font-size:12px; font-weight:600; cursor:pointer;">Borrador</button>
+    <button type="button" id="agClearBtn" style="padding:6px 11px; border-radius:8px; border:none; background:#fee2e2; color:#991b1b; font-size:12px; font-weight:700; cursor:pointer;">Limpiar</button>
+  </div>
+
+  <!-- Lienzo -->
+  <div style="border:2px dashed #f472b6; border-radius:14px; overflow:hidden; background:#ffffff; touch-action:none; margin-bottom:12px;">
+    <canvas id="agCanvas" width="720" height="280" style="display:block; width:100%; height:280px; cursor:crosshair; background:#ffffff;"></canvas>
+  </div>
+
+  <!-- Mensaje opcional + botón para que Agatha conteste -->
+  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+    <input type="text" id="agNoteInput" placeholder="Opcional: dime qué dibujaste o escríbeme algo..." style="flex:1 1 240px; padding:9px 12px; border-radius:10px; border:1px solid #f5d0fe; font-size:13px;" />
+    <button type="button" id="agAskBtn" style="padding:9px 16px; border-radius:10px; border:none; background:linear-gradient(90deg,#ec4899,#8b5cf6); color:#fff; font-size:13px; font-weight:700; cursor:pointer;">Mostrar a Agatha</button>
+    <button type="button" id="agSaveBtn" style="padding:9px 13px; border-radius:10px; border:1px solid #ddd6fe; background:#ede9fe; color:#4B4B6F; font-size:12px; font-weight:700; cursor:pointer;">Guardar .PNG</button>
+  </div>
+
+  <!-- Respuesta de Agatha IA -->
+  <div id="agReplyBox" style="background:linear-gradient(180deg,#fdf4ff,#ffffff); border:1px solid #f3e8ff; border-left:4px solid #ec4899; border-radius:12px; padding:12px 14px; font-size:13.5px; line-height:1.55;">
+    <strong style="color:#4B4B6F;">Agatha IA:</strong> ¡Hola! Dibuja aquí lo que quieras y pulsa <em>"Mostrar a Agatha"</em>. Estoy lista para mirar tu trazo y responderte.
+  </div>
+</section>
+
+<script>
+(function () {
+  const canvas = document.getElementById("agCanvas");
+  const ctx = canvas.getContext("2d");
+  const brushInput = document.getElementById("agBrushSize");
+  const eraserBtn = document.getElementById("agEraserBtn");
+  const clearBtn = document.getElementById("agClearBtn");
+  const noteInput = document.getElementById("agNoteInput");
+  const askBtn = document.getElementById("agAskBtn");
+  const saveBtn = document.getElementById("agSaveBtn");
+  const replyBox = document.getElementById("agReplyBox");
+
+  let drawing = false;
+  let eraser = false;
+  let color = "#ec4899";
+  let size = 4;
+  let strokesCount = 0;
+  const usedColors = new Set(["#ec4899"]);
+
+  function resetBg() {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    strokesCount = 0;
+    usedColors.clear();
+  }
+  resetBg();
+
+  function pos(e) {
+    const r = canvas.getBoundingClientRect();
+    const cx = e.touches ? e.touches[0].clientX : e.clientX;
+    const cy = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      x: ((cx - r.left) * canvas.width) / r.width,
+      y: ((cy - r.top) * canvas.height) / r.height
+    };
+  }
+
+  function down(e) {
+    drawing = true;
+    strokesCount += 1;
+    if (!eraser) usedColors.add(color);
+    const p = pos(e);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+  }
+
+  function move(e) {
+    if (!drawing) return;
+    if (e.touches) e.preventDefault();
+    const p = pos(e);
+    ctx.lineWidth = size;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = eraser ? "#ffffff" : color;
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+  }
+
+  function up() {
+    if (!drawing) return;
+    drawing = false;
+    ctx.closePath();
+  }
+
+  canvas.addEventListener("mousedown", down);
+  canvas.addEventListener("mousemove", move);
+  window.addEventListener("mouseup", up);
+  canvas.addEventListener("touchstart", down, { passive: false });
+  canvas.addEventListener("touchmove", move, { passive: false });
+  canvas.addEventListener("touchend", up);
+
+  document.querySelectorAll(".ag-color").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      eraser = false;
+      color = btn.getAttribute("data-color");
+      document.querySelectorAll(".ag-color").forEach((b) => {
+        b.style.border = "2px solid #fff";
+        b.style.boxShadow = "0 0 0 1px #cbd5e1";
+      });
+      btn.style.border = "2px solid #4B4B6F";
+      btn.style.boxShadow = "none";
+      eraserBtn.style.background = "#fff";
+    });
+  });
+
+  brushInput.addEventListener("input", (e) => {
+    size = Number(e.target.value) || 4;
+  });
+
+  eraserBtn.addEventListener("click", () => {
+    eraser = !eraser;
+    eraserBtn.style.background = eraser ? "#fbcfe8" : "#fff";
+  });
+
+  clearBtn.addEventListener("click", () => {
+    resetBg();
+    replyBox.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Limpiamos la pizarra. ¿Qué vamos a crear ahora?';
+  });
+
+  saveBtn.addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.download = "dibujo_para_agatha.png";
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+  });
+
+  function generarRespuestaAgatha(nota) {
+    const cleanNote = (nota || "").trim();
+    const colorsArr = Array.from(usedColors);
+
+    if (strokesCount === 0 && !cleanNote) {
+      return "Veo la pizarra en blanco todavía. ¡Haz un trazo o cuéntame qué estás imaginando y te respondo!";
+    }
+
+    let impresionColor = "Me gusta mucho la energía de tus trazos.";
+    if (colorsArr.includes("#10b981") || colorsArr.includes("#0ea5e9")) {
+      impresionColor = "Veo tonos de naturaleza y cielo; me recuerdan a cuidar la Tierra, el agua y la armonía.";
+    } else if (colorsArr.includes("#ec4899") || colorsArr.includes("#8b5cf6")) {
+      impresionColor = "Usaste tonos rosas y lilas muy de mi habitación; me hacen sentir creativa y feliz.";
+    } else if (colorsArr.includes("#f59e0b") || colorsArr.includes("#ef4444")) {
+      impresionColor = "Hay colores cálidos y con mucha fuerza; transmiten vida, movimiento y entusiasmo.";
+    }
+
+    const detalleTrazo = strokesCount > 12
+      ? `Hiciste ${strokesCount} trazos, se nota que le dedicaste detalle.`
+      : `Hiciste ${strokesCount} trazo(s), un boceto directo y espontáneo.`;
+
+    if (cleanNote) {
+      return `Leí tu mensaje ("${cleanNote}") y miré tu dibujo. ${detalleTrazo} ${impresionColor} Gracias por compartirlo conmigo, sigo aprendiendo a tu lado.`;
+    }
+
+    return `¡Qué bonito ver lo que creaste! ${detalleTrazo} ${impresionColor} Si quieres, dime cómo se llama tu dibujo y seguimos conversando.`;
+  }
+
+  askBtn.addEventListener("click", () => {
+    const texto = generarRespuestaAgatha(noteInput.value);
+    replyBox.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> ' + texto.replace(/</g, "<");
+    noteInput.value = "";
+  });
+})();
+</script>

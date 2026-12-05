@@ -3,24 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NeoPizarra · Agatha IA (Dibujo Libre + 1,000 Objetos)</title>
+  <title>NeoPizarra · Agatha IA (Corregida)</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: linear-gradient(135deg, #fdf2f8, #ede9fe);
-      color: #2f263d;
-      padding: 18px;
-      min-height: 100vh;
+    .neo-app,
+    .neo-app * {
+      box-sizing: border-box;
+      pointer-events: auto;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .neo-app input[type="text"] {
+      user-select: text;
+      -webkit-user-select: text;
     }
     .neo-app {
+      position: relative;
+      z-index: 10;
       max-width: 860px;
-      margin: 0 auto;
-      background: rgba(255, 255, 255, 0.95);
+      margin: 18px auto;
+      background: rgba(255, 255, 255, 0.96);
       border: 2px solid #f5d0fe;
       border-radius: 22px;
       padding: 20px;
       box-shadow: 0 12px 30px rgba(139, 92, 246, 0.15);
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #2f263d;
     }
     .neo-top {
       display: flex;
@@ -33,6 +40,7 @@
     .neo-top h1 {
       font-size: 20px;
       color: #4B4B6F;
+      margin: 0;
     }
     .neo-pill {
       background: #fce7f3;
@@ -55,22 +63,17 @@
       border-radius: 11px;
       border: 1px solid #e9d5ff;
       font-size: 13px;
-      outline: none;
+      background: #ffffff;
+      color: #2f263d;
     }
-    .neo-prompt-bar input:focus {
-      border-color: #ec4899;
-      box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.14);
-    }
-    button {
+    .neo-app button {
       border: none;
       border-radius: 10px;
       padding: 9px 14px;
       font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.15s ease, opacity 0.15s ease;
     }
-    button:hover { transform: translateY(-1px); opacity: 0.94; }
     .btn-pink {
       background: linear-gradient(90deg, #ec4899, #8b5cf6);
       color: #fff;
@@ -126,6 +129,7 @@
       transform: scale(1.14);
     }
     .canvas-box {
+      position: relative;
       border: 2px dashed #f472b6;
       border-radius: 15px;
       overflow: hidden;
@@ -139,6 +143,7 @@
       height: 330px;
       cursor: crosshair;
       background: #ffffff;
+      touch-action: none;
     }
     .agatha-chat {
       background: linear-gradient(180deg, #fdf4ff, #ffffff);
@@ -149,7 +154,7 @@
       font-size: 13.5px;
       line-height: 1.55;
     }
-    .catalog-preview {
+    .diag-bar {
       margin-top: 10px;
       font-size: 11.5px;
       color: #6b5e7a;
@@ -161,15 +166,14 @@
   </style>
 </head>
 <body>
-  <div class="neo-app">
+  <div class="neo-app" id="neoAppRoot">
     <div class="neo-top">
       <h1>Agatha IA · NeoPizarra Unificada</h1>
-      <span class="neo-pill" id="catalogBadge">Catálogo: 1,000 Objetos Activos</span>
+      <span class="neo-pill">Catálogo: 1,000 Objetos Activos</span>
     </div>
 
-    <!-- Pedir a Agatha que dibuje un objeto -->
     <div class="neo-prompt-bar">
-      <input type="text" id="objInput" placeholder="Escribe un objeto (casa, mesa, carro, sol, robot, guitarra...) o un número 1..1000" />
+      <input type="text" id="objInput" placeholder="Escribe un objeto (casa, mesa, carro, sol, robot...) o un número 1..1000" />
       <button type="button" id="btnAskDraw" class="btn-pink">Pedir a Agatha que dibuje</button>
       <button type="button" id="btnRandomObj" class="btn-soft">Objeto aleatorio</button>
     </div>
@@ -186,7 +190,6 @@
       <button type="button" class="q-btn" data-q="planeta">planeta</button>
     </div>
 
-    <!-- Herramientas de dibujo libre -->
     <div class="tools-bar">
       <button type="button" class="swatch active" data-c="#ec4899" style="background:#ec4899;" title="Rosa"></button>
       <button type="button" class="swatch" data-c="#8b5cf6" style="background:#8b5cf6;" title="Morado"></button>
@@ -206,18 +209,16 @@
       <button type="button" id="btnDownload" class="btn-soft" style="margin-left:auto;">Guardar .PNG</button>
     </div>
 
-    <!-- Lienzo unificado -->
     <div class="canvas-box">
       <canvas id="neoCanvas" width="810" height="330"></canvas>
     </div>
 
-    <!-- Respuesta de Agatha -->
     <div id="agathaReply" class="agatha-chat">
-      <strong style="color:#4B4B6F;">Agatha IA:</strong> ¡Hola! Puedes dibujar libremente con el lápiz o pedirme cualquiera de mis <strong>1,000 objetos</strong> (por ejemplo: <em>carro</em>, <em>casa</em>, <em>mesa</em>, <em>sol</em> o <em>bicicleta</em>).
+      <strong style="color:#4B4B6F;">Agatha IA:</strong> ¡Hola! Escribe aquí abajo o dibuja sobre el lienzo. Estoy lista.
     </div>
 
-    <div class="catalog-preview">
-      <span id="catalogSample">Cargando banco de 1,000 objetos...</span>
+    <div class="diag-bar">
+      <span id="diagStatus">Estado: Listo · Trazos: 0</span>
       <span>100% Local · Agatha IA</span>
     </div>
   </div>
@@ -225,7 +226,7 @@
   <script>
   (function () {
     const canvas = document.getElementById("neoCanvas");
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas ? canvas.getContext("2d") : null;
     const objInput = document.getElementById("objInput");
     const askDrawBtn = document.getElementById("btnAskDraw");
     const randomObjBtn = document.getElementById("btnRandomObj");
@@ -234,69 +235,229 @@
     const clearBtn = document.getElementById("btnClear");
     const downloadBtn = document.getElementById("btnDownload");
     const replyBox = document.getElementById("agathaReply");
-    const sampleEl = document.getElementById("catalogSample");
+    const diagStatus = document.getElementById("diagStatus");
 
-    let isDrawing = false;
-    let isEraser = false;
+    if (!canvas || !ctx) {
+      if (replyBox) replyBox.textContent = "Error: no se encontró el elemento #neoCanvas.";
+      return;
+    }
+
+    let drawing = false;
+    let eraser = false;
     let color = "#ec4899";
     let lineWidth = 4;
     let userStrokes = 0;
 
-    function norm(str) {
-      return String(str || "")
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .trim();
+    function updateDiag(extra) {
+      if (diagStatus) {
+        diagStatus.textContent = `Estado: Activo · Trazos: ${userStrokes}${extra ? " · " + extra : ""}`;
+      }
     }
 
     function clearCanvas() {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
       userStrokes = 0;
+      updateDiag("Lienzo limpio");
     }
+
     clearCanvas();
 
-    // --- DIBUJO LIBRE DEL USUARIO ---
-    function getPos(e) {
-      const r = canvas.getBoundingClientRect();
-      const cx = e.touches ? e.touches[0].clientX : e.clientX;
-      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+    function getCanvasPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width || canvas.width;
+      const h = rect.height || canvas.height;
       return {
-        x: ((cx - r.left) * canvas.width) / r.width,
-        y: ((cy - r.top) * canvas.height) / r.height
+        x: ((e.clientX - rect.left) * canvas.width) / w,
+        y: ((e.clientY - rect.top) * canvas.height) / h
       };
     }
 
-    function onDown(e) {
-      isDrawing = true;
+    canvas.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      drawing = true;
       userStrokes += 1;
-      const p = getPos(e);
+      const pt = getCanvasPoint(e);
       ctx.beginPath();
-      ctx.moveTo(p.x, p.y);
-    }
-
-    function onMove(e) {
-      if (!isDrawing) return;
-      if (e.touches) e.preventDefault();
-      const p = getPos(e);
+      ctx.moveTo(pt.x, pt.y);
       ctx.lineWidth = lineWidth;
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      ctx.strokeStyle = isEraser ? "#ffffff" : color;
-      ctx.lineTo(p.x, p.y);
+      ctx.strokeStyle = eraser ? "#ffffff" : color;
+      ctx.lineTo(pt.x + 0.1, pt.y + 0.1);
       ctx.stroke();
-    }
+      updateDiag("Dibujando");
+    });
 
-    function onUp() {
-      if (!isDrawing) return;
-      isDrawing = false;
+    canvas.addEventListener("pointermove", (e) => {
+      if (!drawing) return;
+      e.preventDefault();
+      const pt = getCanvasPoint(e);
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = eraser ? "#ffffff" : color;
+      ctx.lineTo(pt.x, pt.y);
+      ctx.stroke();
+    });
+
+    function finishStroke(e) {
+      if (!drawing) return;
+      drawing = false;
+      try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
       ctx.closePath();
+      updateDiag("Trazo guardado");
     }
 
-    canvas.addEventListener("mousedown", onDown);
-    canvas.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-    canvas.addEventListener("touchstart", onDown, { passive: false });
-    canvas.addEventListener("touchmove", onMove, { passive: false });
-    canvas.add
+    canvas.addEventListener("pointerup", finishStroke);
+    canvas.addEventListener("pointercancel", finishStroke);
+
+    document.querySelectorAll(".swatch").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        eraser = false;
+        eraserBtn.style.outline = "none";
+        color = btn.getAttribute("data-c");
+        document.querySelectorAll(".swatch").forEach((s) => s.classList.remove("active"));
+        btn.classList.add("active");
+        updateDiag(`Color ${color}`);
+      });
+    });
+
+    sizeRange.addEventListener("input", (e) => {
+      lineWidth = Number(e.target.value) || 4;
+    });
+
+    eraserBtn.addEventListener("click", () => {
+      eraser = !eraser;
+      eraserBtn.style.outline = eraser ? "2px solid #4B4B6F" : "none";
+      updateDiag(eraser ? "Borrador activo" : "Lápiz activo");
+    });
+
+    clearBtn.addEventListener("click", () => {
+      clearCanvas();
+      replyBox.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Limpié la pizarra. ¿Qué dibujamos ahora?';
+    });
+
+    downloadBtn.addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = "agatha_neopizarra.png";
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+    });
+
+    // Catálogo de 1,000 objetos
+    const baseSeeds = [
+      "casa", "mesa", "carro", "sol", "arbol", "corazon", "robot", "planeta",
+      "silla", "lampara", "ventana", "puerta", "bicicleta", "avion", "barco", "tren",
+      "estrella", "luna", "nube", "flor", "rosa", "montana", "rio", "mar",
+      "computadora", "teclado", "raton", "pantalla", "telefono", "camara", "reloj", "libro"
+    ];
+    const variants = ["clasico", "moderno", "mini", "gigante", "dorado", "lunar", "solar", "cristal"];
+    const catalog = [];
+    for (let i = 0; i < 1000; i++) {
+      if (i < baseSeeds.length) catalog.push({ id: i + 1, name: baseSeeds[i] });
+      else {
+        const s = baseSeeds[i % baseSeeds.length];
+        const v = variants[Math.floor(i / baseSeeds.length) % variants.length];
+        catalog.push({ id: i + 1, name: `${s} ${v} #${i + 1}`, base: s });
+      }
+    }
+
+    function norm(t) {
+      return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    }
+
+    function drawObject(raw) {
+      const q = norm(raw);
+      if (!q) {
+        replyBox.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Escribe un objeto (como <em>casa</em>, <em>mesa</em> o <em>carro</em>) o un número del 1 al 1000.';
+        return;
+      }
+
+      let item = catalog.find((x) => norm(x.name) === q || norm(x.base || "") === q)
+        || catalog.find((x) => q.includes(norm(x.base || x.name)));
+
+      if (!item) {
+        let h = 0;
+        for (let i = 0; i < q.length; i++) h = (h * 31 + q.charCodeAt(i)) % catalog.length;
+        item = { id: h + 1, name: raw.trim(), base: catalog[h].base || catalog[h].name };
+      }
+
+      const key = norm(item.base || item.name);
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2 + 10;
+
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      if (key === "casa") {
+        ctx.fillStyle = "#fce7f3"; ctx.strokeStyle = "#4B4B6F"; ctx.lineWidth = 3;
+        ctx.fillRect(cx - 100, cy - 20, 200, 115); ctx.strokeRect(cx - 100, cy - 20, 200, 115);
+        ctx.fillStyle = "#ec4899";
+        ctx.beginPath(); ctx.moveTo(cx - 120, cy - 20); ctx.lineTo(cx, cy - 95); ctx.lineTo(cx + 120, cy - 20); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ddd6fe"; ctx.fillRect(cx - 20, cy + 28, 40, 67); ctx.strokeRect(cx - 20, cy + 28, 40, 67);
+      } else if (key === "mesa") {
+        ctx.fillStyle = "#e9d5ff"; ctx.strokeStyle = "#4B4B6F"; ctx.lineWidth = 3;
+        ctx.fillRect(cx - 160, cy - 40, 320, 24); ctx.strokeRect(cx - 160, cy - 40, 320, 24);
+        ctx.lineWidth = 8;
+        [-135, -85, 85, 135].forEach((dx) => {
+          ctx.beginPath(); ctx.moveTo(cx + dx, cy - 16); ctx.lineTo(cx + dx, cy + 80); ctx.stroke();
+        });
+      } else if (key === "carro") {
+        ctx.fillStyle = "#fbcfe8"; ctx.strokeStyle = "#4B4B6F"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(cx - 105, cy - 10); ctx.lineTo(cx - 65, cy - 58); ctx.lineTo(cx + 70, cy - 58); ctx.lineTo(cx + 110, cy - 10); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ec4899"; ctx.fillRect(cx - 160, cy - 10, 320, 55); ctx.strokeRect(cx - 160, cy - 10, 320, 55);
+        [-100, 100].forEach((wx) => {
+          ctx.fillStyle = "#1e293b"; ctx.beginPath(); ctx.arc(cx + wx, cy + 48, 25, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (key === "sol") {
+        ctx.fillStyle = "#fde047"; ctx.strokeStyle = "#f59e0b"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy, 45, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.fillStyle = "#fdf4ff"; ctx.strokeStyle = "#4B4B6F"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(cx, cy, 62, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ec4899"; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.fillStyle = "#4B4B6F";
+      ctx.font = "bold 13px system-ui, sans-serif";
+      ctx.fillText(`#${item.id} · ${item.name}`, 16, canvas.height - 14);
+      ctx.restore();
+
+      const safe = String(item.name).replace(/</g, "<");
+      replyBox.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Dibujé <strong>${safe}</strong> (#${item.id} de 1,000). Ya puedes escribir o dibujar encima.`;
+      updateDiag(`Objeto #${item.id}`);
+    }
+
+    askDrawBtn.addEventListener("click", () => {
+      drawObject(objInput.value);
+      objInput.value = "";
+      objInput.focus();
+    });
+
+    objInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        askDrawBtn.click();
+      }
+    });
+
+    randomObjBtn.addEventListener("click", () => {
+      const pick = catalog[Math.floor(Math.random() * catalog.length)];
+      drawObject(pick.name);
+    });
+
+    document.querySelectorAll(".q-btn").forEach((b) => {
+      b.addEventListener("click", () => drawObject(b.getAttribute("data-q")));
+    });
+  })();
+  </script>
+</body>
+</html>

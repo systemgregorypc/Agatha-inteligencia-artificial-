@@ -207,9 +207,9 @@
       <span class="mem-badge" id="memBadge">Banco GitHub + Memoria Local</span>
     </div>
 
-    <!-- Barra de búsqueda y carga desde banco GitHub o PC -->
+    <!-- Barra de búsqueda y carga -->
     <div class="row">
-      <input type="text" id="searchInput" placeholder="Buscar objeto en memoria o banco GitHub (ej. casa, uva, mesa, carro)..." />
+      <input type="text" id="searchInput" placeholder="Buscar objeto (ej. casa, uva, mesa, carro)..." />
       <button type="button" id="btnSearchRecall" class="btn-grad">Buscar y mostrar</button>
       <label class="file-btn">
         Cargar imágenes
@@ -232,7 +232,7 @@
 
     <!-- Guardar dibujo con nombre del objeto -->
     <div class="row">
-      <input type="text" id="saveNameInput" placeholder="Nombre del objeto para guardar en memoria (ej. uva, casa)..." />
+      <input type="text" id="saveNameInput" placeholder="Nombre del objeto para guardar (ej. uva, casa)..." />
       <button type="button" id="btnSaveMem" class="btn-grad">Guardar en memoria</button>
       <button type="button" id="btnDownloadPng" class="btn-soft">Descargar .PNG</button>
       <button type="button" id="btnClearLocalMem" class="btn-danger">Borrar memoria local</button>
@@ -263,7 +263,7 @@
 
     <!-- Respuesta de Agatha IA -->
     <div id="agathaReply" class="agatha-reply">
-      <strong style="color:#4B4B6F;">Agatha IA:</strong> Estoy operativa en <code>memoriaimagenes.html</code>. Escribe un objeto (como <em>casa</em> o <em>uva</em>), dibuja aquí o revisa los recuerdos guardados.
+      <strong style="color:#4B4B6F;">Agatha IA:</strong> Lista para dibujar y recordar. Haz clic en <em>casa</em> o busca cualquier dibujo de tu carpeta.
     </div>
 
     <!-- Cuadrícula de memoria -->
@@ -274,8 +274,9 @@
   <script>
   (function () {
     const STORAGE_KEY = "agatha_memoria_imagenes_v2";
-    const GITHUB_BANK_BASE =
-      "https://github.com/systemgregorypc/Agatha-inteligencia-artificial-/blob/master/neuronal/banco_imagenes/";
+    // URL directa de raw.githubusercontent.com (evita redirecciones y bloqueos)
+    const GITHUB_RAW_BASE =
+      "https://raw.githubusercontent.com/systemgregorypc/Agatha-inteligencia-artificial-/master/neuronal/banco_imagenes/";
 
     const defaultSeeds = ["casa", "uva", "mesa", "carro", "sol", "arbol", "corazon", "robot"];
 
@@ -312,7 +313,7 @@
     }
 
     function githubUrlFor(key) {
-      return `${GITHUB_BANK_BASE}${key}.png?raw=true`;
+      return `${GITHUB_RAW_BASE}${key}.png`;
     }
 
     function clearSheet() {
@@ -408,7 +409,7 @@
 
     function drawImageSource(src, label, originText) {
       const img = new Image();
-      img.crossOrigin = "anonymous";
+      // No usamos crossOrigin="anonymous" aquí para que el navegador nunca bloquee la carga en la pizarra
       img.onload = () => {
         clearSheet();
         const scale = Math.min(canvas.width / img.width, canvas.height / img.height) * 0.88;
@@ -418,16 +419,16 @@
         const y = (canvas.height - h) / 2;
         ctx.drawImage(img, x, y, w, h);
         saveNameInput.value = label;
-        replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Mostrando <strong>${label}</strong> (${originText}).`;
+        replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Mostrando <strong>${label}</strong> (${originText}). Ya puedes pintar encima si quieres.`;
       };
       img.onerror = () => {
         clearSheet();
         ctx.fillStyle = "#4B4B6F";
         ctx.font = "bold 15px system-ui, sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText(`No encontré dibujo aún para "${label}"`, canvas.width / 2, canvas.height / 2);
+        ctx.fillText(`Aún no está "${label}.png" en la carpeta`, canvas.width / 2, canvas.height / 2);
         replyEl.innerHTML =
-          `<strong style="color:#4B4B6F;">Agatha IA:</strong> Aún no tengo el archivo de <strong>${label}</strong> en mi memoria ni en <code>banco_imagenes/</code>. ¡Puedes dibujarlo aquí y guardarlo!`;
+          `<strong style="color:#4B4B6F;">Agatha IA:</strong> No encontré <code>${label}.png</code> en <code>banco_imagenes/</code> todavía. ¡Dibújalo aquí y guárdalo!`;
       };
       img.src = src;
     }
@@ -449,23 +450,26 @@
     function saveCanvasMemory() {
       const key = slugify(saveNameInput.value || searchInput.value);
       if (!key) {
-        replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Escribe el nombre del objeto (por ejemplo <em>uva</em>) antes de guardar en mi memoria.';
+        replyEl.innerHTML = '<strong style="color:#4B4B6F;">Agatha IA:</strong> Escribe el nombre del objeto (por ejemplo <em>uva</em>) antes de guardar.';
         return;
       }
-      const dataUrl = canvas.toDataURL("image/png");
-      const now = new Date().toLocaleDateString("es-VE");
-      const list = readLocalMemories().filter((x) => x.key !== key);
-      list.unshift({ key, dataUrl, date: now });
-      writeLocalMemories(list);
-      renderMemories(searchInput.value);
-      replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Guardé <strong>${key}</strong> en mi memoria visual.`;
+      try {
+        const dataUrl = canvas.toDataURL("image/png");
+        const now = new Date().toLocaleDateString("es-VE");
+        const list = readLocalMemories().filter((x) => x.key !== key);
+        list.unshift({ key, dataUrl, date: now });
+        writeLocalMemories(list);
+        renderMemories(searchInput.value);
+        replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Guardé <strong>${key}</strong> en mi memoria visual.`;
+      } catch (_) {
+        replyEl.innerHTML = `<strong style="color:#4B4B6F;">Agatha IA:</strong> Esta imagen viene directo de GitHub (ya existe allá). Para editar y guardar una copia local, limpia el lienzo o importa el archivo desde tu PC.`;
+      }
     }
 
     function renderMemories(filterText) {
       const q = slugify(filterText);
       const localList = readLocalMemories();
 
-      // Combina recuerdos locales y semillas del banco GitHub
       const combined = [];
       const seen = new Set();
 
@@ -521,10 +525,14 @@
 
     downloadBtn.addEventListener("click", () => {
       const key = slugify(saveNameInput.value || searchInput.value) || "dibujo_agatha";
-      const a = document.createElement("a");
-      a.download = `${key}.png`;
-      a.href = canvas.toDataURL("image/png");
-      a.click();
+      try {
+        const a = document.createElement("a");
+        a.download = `${key}.png`;
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+      } catch (_) {
+        window.open(githubUrlFor(key), "_blank");
+      }
     });
 
     importInput.addEventListener("change", (e) => {
